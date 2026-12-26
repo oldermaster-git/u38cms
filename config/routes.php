@@ -88,6 +88,7 @@ return static function (Router $router): void {
     $router->post('/admin/blocks/presets', [AdminBlocksController::class, 'savePresets']);
 
     $router->get('/admin/media', [AdminMediaController::class, 'index']);
+        $router->get('/admin/media/json', [AdminMediaController::class, 'listJson']);
     $router->post('/admin/media/optimize', [AdminMediaController::class, 'optimize']);
     $router->post('/admin/media/delete', [AdminMediaController::class, 'delete']);
     $router->post('/admin/upload/image', [AdminUploadController::class, 'image']);

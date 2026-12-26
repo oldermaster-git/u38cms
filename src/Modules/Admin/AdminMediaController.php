@@ -38,8 +38,33 @@ final class AdminMediaController
         }
 
         $this->optimizer->optimizeExisting($this->rootDir . '/uploads');
+        $this->fixMissingImageDimensions();
 
         header('Location: /admin/media?optimized=1');
+        exit;
+    }
+
+    public function listJson(): never
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$this->auth->check()) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Auth required']);
+            exit;
+        }
+        [$files] = $this->scanUploads();
+        $out = [];
+        foreach ($files as $f) {
+            $sz = @getimagesize($this->rootDir . $f['url']) ?: [0, 0];
+            $out[] = [
+                'url'       => $f['url'],
+                'thumb_url' => $f['thumb_url'],
+                'name'      => $f['name'],
+                'width'     => (int)$sz[0],
+                'height'    => (int)$sz[1],
+            ];
+        }
+        echo json_encode(['ok' => true, 'files' => $out], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         exit;
     }
 
@@ -216,6 +241,39 @@ final class AdminMediaController
         }
 
         return $used;
+    }
+
+    private function fixMissingImageDimensions(): void
+    {
+        $root = $this->rootDir;
+        $fixer = static function (string $html) use ($root): string {
+            if ($html === '' || stripos($html, '<img') === false) return $html;
+            return (string)preg_replace_callback('/<img\b[^>]*>/i', static function (array $m) use ($root): string {
+                $tag = $m[0];
+                if (stripos($tag, 'width=') !== false) return $tag;
+                if (preg_match('/\bsrc=["\'](\/uploads\/[^"\']+)["\']/i', $tag, $srcMatch)) {
+                    $file = $root . rawurldecode($srcMatch[1]);
+                    if (is_file($file) && ($sz = @getimagesize($file))) {
+                        $attr = ' width="' . $sz[0] . '" height="' . $sz[1] . '"';
+                        if (stripos($tag, 'loading=') === false) $attr .= ' loading="lazy"';
+                        return (string)preg_replace('/\/?>$/', $attr . '$0', $tag, 1);
+                    }
+                }
+                return $tag;
+            }, $html);
+        };
+        foreach ($this->db->fetchAll('SELECT `id`, `content` FROM {pages}') as $r) {
+            $n = $fixer((string)$r['content']);
+            if ($n !== (string)$r['content']) $this->db->execute('UPDATE {pages} SET `content` = ? WHERE `id` = ?', [$n, $r['id']]);
+        }
+        foreach ($this->db->fetchAll('SELECT `id`, `excerpt`, `content` FROM {blog_posts}') as $r) {
+            $ne = $fixer((string)$r['excerpt']); $nc = $fixer((string)$r['content']);
+            if ($ne !== (string)$r['excerpt'] || $nc !== (string)$r['content']) $this->db->execute('UPDATE {blog_posts} SET `excerpt` = ?, `content` = ? WHERE `id` = ?', [$ne, $nc, $r['id']]);
+        }
+        foreach ($this->db->fetchAll('SELECT `id`, `content` FROM {blocks}') as $r) {
+            $n = $fixer((string)$r['content']);
+            if ($n !== (string)$r['content']) $this->db->execute('UPDATE {blocks} SET `content` = ? WHERE `id` = ?', [$n, $r['id']]);
+        }
     }
 
     private function requireAuth(): void

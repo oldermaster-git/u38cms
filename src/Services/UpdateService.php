@@ -130,6 +130,18 @@ final class UpdateService
                 @mkdir($parentDir, 0755, true);
             }
 
+            if (
+                str_starts_with($entry, 'templates/') &&
+                !str_starts_with($entry, 'templates/admin/') &&
+                is_file($targetPath)
+            ) {
+                $bakPath = $this->rootDir . '/storage/backups/templates_' . date('Ymd_His') . '/' . substr($entry, 10);
+                if (!is_dir(dirname($bakPath))) {
+                    @mkdir(dirname($bakPath), 0755, true);
+                }
+                @copy($targetPath, $bakPath);
+            }
+
             $stream = $zip->getStream($entry);
             if ($stream !== false) {
                 file_put_contents($targetPath, stream_get_contents($stream));

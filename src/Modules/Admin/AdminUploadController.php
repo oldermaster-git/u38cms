@@ -66,9 +66,23 @@ final class AdminUploadController
 
         $this->ensureIndexFiles($uploadsRoot, $subDir);
 
-        $filename = bin2hex(random_bytes(8)) . '.' . $ext;
-        $targetPath = $targetDir . '/' . $filename;
+        $customName = trim((string)($_POST['custom_name'] ?? ''));
+        $keepName = !empty($_POST['keep_name']);
+        $rawBase = $customName !== '' ? pathinfo($customName, PATHINFO_FILENAME) : ($keepName ? pathinfo((string)($file['name'] ?? ''), PATHINFO_FILENAME) : '');
+        $slugBase = $this->slugifyFilename($rawBase);
 
+        if ($slugBase !== '') {
+            $filename = $slugBase . '.' . $ext;
+            $counter = 2;
+            while (file_exists($targetDir . '/' . $filename)) {
+                $filename = $slugBase . '-' . $counter . '.' . $ext;
+                $counter++;
+            }
+        } else {
+            $filename = bin2hex(random_bytes(8)) . '.' . $ext;
+        }
+
+        $targetPath = $targetDir . '/' . $filename;
         if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
             $this->jsonError('Ошибка сохранения файла на сервере');
         }
@@ -80,8 +94,20 @@ final class AdminUploadController
             'url'       => $result['url'],
             'thumb_url' => $result['thumb_url'],
             'webp_url'  => $result['webp_url'],
+            'width'     => $result['width'] ?? 0,
+            'height'    => $result['height'] ?? 0,
+            'name'      => $filename,
         ], JSON_UNESCAPED_SLASHES);
         exit;
+    }
+
+    private function slugifyFilename(string $name): string
+    {
+        $name = mb_strtolower(trim($name), 'UTF-8');
+        if ($name === '') return '';
+        $map = ['а'=>'a','б'=>'b','в'=>'v','г'=>'g','д'=>'d','е'=>'e','ё'=>'yo','ж'=>'zh','з'=>'z','и'=>'i','й'=>'y','к'=>'k','л'=>'l','м'=>'m','н'=>'n','о'=>'o','п'=>'p','р'=>'r','с'=>'s','т'=>'t','у'=>'u','ф'=>'f','х'=>'h','ц'=>'ts','ч'=>'ch','ш'=>'sh','щ'=>'sch','ъ'=>'','ы'=>'y','ь'=>'','э'=>'e','ю'=>'yu','я'=>'ya'];
+        $name = preg_replace('/[^a-z0-9_-]+/', '-', strtr($name, $map)) ?? '';
+        return mb_substr(trim($name, '-_'), 0, 80);
     }
 
     private function ensureIndexFiles(string $uploadsRoot, string $subDir): void

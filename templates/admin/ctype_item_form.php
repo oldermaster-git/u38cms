@@ -51,7 +51,6 @@ $token = (string)($csrfToken ?? (isset($auth) ? $auth->csrfToken() : ''));
                         <input type="text" name="cover" id="cover-url" value="<?= $isEdit ? $e($entry['cover']) : '' ?>" placeholder="/uploads/...">
                         <button type="button" class="btn btn-outline" id="btn-cover">Загрузить</button>
                     </div>
-                    <input type="file" id="cover-input" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none;">
                 </div>
             <?php endif; ?>
         </div>
@@ -63,7 +62,7 @@ $token = (string)($csrfToken ?? (isset($auth) ? $auth->csrfToken() : ''));
 
         <div class="field">
             <label>Текст записи (HTML) *</label>
-            <textarea name="content" required><?= $isEdit ? $e($entry['content']) : '' ?></textarea>
+            <?php $editorField = 'content'; $editorValue = $isEdit ? (string)$entry['content'] : ''; $editorRequired = true; require __DIR__ . '/_editor.php'; ?>
         </div>
 
         <div class="checks">
@@ -105,3 +104,5 @@ if (btnCov && covInp) {
     });
 }
 </script>
+
+

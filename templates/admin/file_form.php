@@ -13,8 +13,8 @@ $categories = is_array($categories ?? null) ? $categories : [];
         <a href="/admin/files" class="btn btn-outline">← Назад к файлам</a>
     </div>
 
-    <form method="post" action="/admin/files/save" enctype="multipart/form-data">
-        <input type="hidden" name="csrf_token" value="<?= $e($token) ?>">
+    <form id="file-form" method="post" action="/admin/files/save" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" id="csrf-token" value="<?= $e($token) ?>">
         <input type="hidden" name="id" value="<?= $isEdit ? (int)$item['id'] : 0 ?>">
 
         <div class="row-2">
@@ -72,7 +72,7 @@ $categories = is_array($categories ?? null) ? $categories : [];
 
         <div class="field">
             <label>Подробное описание (HTML)</label>
-            <textarea name="description" style="min-height:160px;"><?= $isEdit ? $e($item['description']) : '' ?></textarea>
+            <?php $editorField = 'description'; $editorValue = $isEdit ? (string)$item['description'] : ''; $editorWithBlocks = true; require __DIR__ . '/_editor.php'; ?>
         </div>
 
         <div class="row-2">
@@ -103,3 +103,4 @@ fTitle.addEventListener('input', () => {
     fSlug.value = fTitle.value.toLowerCase().split('').map(c => map[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 });
 </script>
+

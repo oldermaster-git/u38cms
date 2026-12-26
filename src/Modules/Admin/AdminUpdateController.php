@@ -84,7 +84,38 @@ class AdminUpdateController
         $this->packArchive(true);
     }
 
-        private function packArchive(bool $isAps): void
+    public function runBuild(): void
+    {
+        if (!$this->auth->isAdmin()) {
+            http_response_code(403);
+            exit('Доступ разрешён только администратору');
+        }
+
+        if (!$this->auth->verifyCsrf($_POST['_token'] ?? $_POST['csrf'] ?? $_POST['csrf_token'] ?? null)) {
+            http_response_code(403);
+            exit('CSRF token mismatch');
+        }
+
+        $rootDir = dirname(__DIR__, 3);
+        $buildScript = $rootDir . '/build_modules.php';
+        if (!is_file($buildScript)) {
+            http_response_code(500);
+            exit('Файл build_modules.php не найден в корне проекта.');
+        }
+
+        ob_start();
+        require $buildScript;
+        $buildOutput = (string)ob_get_clean();
+        header('Content-Type: text/html; charset=utf-8');
+
+        $_SESSION['u38_build_log'] = trim($buildOutput);
+        $this->audit->log($this->auth->userId(), $this->auth->username(), 'system.modules_build', 'Сборка пакетов модулей (build_modules.php)');
+
+        header('Location: /admin/update?built=1');
+        exit;
+    }
+
+    private function packArchive(bool $isAps): void
     {
         if (!$this->auth->isAdmin()) {
             http_response_code(403);

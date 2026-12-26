@@ -31,12 +31,14 @@ final class ImageOptimizer
         $fullPath = $targetDir . '/' . $filename;
 
         if (!extension_loaded('gd') || ($mime === 'image/gif' && $this->isAnimatedGif($fullPath))) {
-            return ['url' => $baseUrl, 'thumb_url' => null, 'webp_url' => null];
+            $sz = @getimagesize($fullPath) ?: [0, 0];
+            return ['url' => $baseUrl, 'thumb_url' => null, 'webp_url' => null, 'width' => (int)$sz[0], 'height' => (int)$sz[1]];
         }
 
         $source = $this->createImage($fullPath, $mime);
         if (!$source instanceof GdImage) {
-            return ['url' => $baseUrl, 'thumb_url' => null, 'webp_url' => null];
+            $sz = @getimagesize($fullPath) ?: [0, 0];
+            return ['url' => $baseUrl, 'thumb_url' => null, 'webp_url' => null, 'width' => (int)$sz[0], 'height' => (int)$sz[1]];
         }
 
         $origW = imagesx($source);
@@ -44,6 +46,8 @@ final class ImageOptimizer
 
         // 1. Ресайз и пересохранение основного изображения
         $mainImage = $this->resizeIfNeeded($source, $origW, $origH, self::MAX_WIDTH, self::MAX_HEIGHT);
+        $finalW = imagesx($mainImage);
+        $finalH = imagesy($mainImage);
         $this->saveImage($mainImage, $fullPath, $mime);
 
         $info = pathinfo($filename);
@@ -81,6 +85,8 @@ final class ImageOptimizer
             'url'       => $baseUrl,
             'thumb_url' => $thumbUrl,
             'webp_url'  => $webpUrl,
+            'width'     => $finalW,
+            'height'    => $finalH,
         ];
     }
 

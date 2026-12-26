@@ -5,19 +5,6 @@
  */
 $isEdit = !empty($article);
 ?>
-<style>
-    .editor-wrap { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: #fff; }
-    .editor-toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; background: #f8fafc; border-bottom: 1px solid var(--border); align-items: center; }
-    .ed-btn { padding: 5px 9px; border: 1px solid #cbd5e1; background: #fff; border-radius: 4px; cursor: pointer; font-size: 0.85rem; color: #0f172a; }
-    .ed-btn:hover { background: #e2e8f0; }
-    .ed-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
-    .editor-toolbar select.ed-btn { width: auto; padding: 4px 8px; }
-    .editor-area { min-height: 280px; padding: 14px; outline: none; line-height: 1.65; }
-    .editor-area img { max-width: 100%; height: auto; border-radius: 6px; margin: 8px 0; }
-    #html-source { display: none; width: 100%; min-height: 280px; border: none; padding: 14px; }
-    select { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; background: #fff; }
-</style>
-
 <div class="card">
     <div class="top-bar">
         <h1><?= $e($title) ?></h1>
@@ -80,36 +67,7 @@ $isEdit = !empty($article);
 
         <div class="field">
             <label>Текст статьи *</label>
-            <div class="editor-wrap">
-                <div class="editor-toolbar" id="ed-toolbar">
-                    <button type="button" class="ed-btn" data-cmd="formatBlock" data-val="P">¶ Текст</button>
-                    <button type="button" class="ed-btn" data-cmd="formatBlock" data-val="H2"><b>H2</b></button>
-                    <button type="button" class="ed-btn" data-cmd="formatBlock" data-val="H3"><b>H3</b></button>
-                    <button type="button" class="ed-btn" data-cmd="bold"><b>Ж</b></button>
-                    <button type="button" class="ed-btn" data-cmd="italic"><i>К</i></button>
-                    <button type="button" class="ed-btn" data-cmd="insertUnorderedList">• Список</button>
-                    <button type="button" class="ed-btn" data-cmd="insertOrderedList">1. Список</button>
-                    <button type="button" class="ed-btn" data-cmd="justifyLeft" title="По левому краю">По левому</button>
-                    <button type="button" class="ed-btn" data-cmd="justifyCenter" title="По центру">По центру</button>
-                    <button type="button" class="ed-btn" data-cmd="formatBlock" data-val="BLOCKQUOTE">❝ Цитата</button>
-                    <button type="button" class="ed-btn" id="btn-link">🔗 Ссылка</button>
-                    <button type="button" class="ed-btn" id="btn-img">🖼 Картинка</button>
-                    <?php $allBlocks = isset($availableBlocks) ? $availableBlocks() : []; ?>
-                    <?php if (!empty($allBlocks)): ?>
-                    <select id="btn-insert-block" class="ed-btn" title="Вставить блок в текст">
-                        <option value="">🧩 Вставить блок...</option>
-                        <?php foreach ($allBlocks as $b): ?>
-                            <option value="<?= $e($b['slug']) ?>"><?= $e($b['title']) ?> ([block:<?= $e($b['slug']) ?>])</option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php endif; ?>
-                    <button type="button" class="ed-btn" id="btn-source">&lt;/&gt; HTML</button>
-                </div>
-                <div id="visual-editor" class="editor-area" contenteditable="true"><?= $isEdit ? $article['content'] : '<p></p>' ?></div>
-                <textarea id="html-source" name="content"><?= $isEdit ? $e($article['content']) : '' ?></textarea>
-            </div>
-            <input type="file" id="img-input" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none;">
-            <input type="file" id="cover-input" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none;">
+            <?php $editorField = 'content'; $editorValue = $isEdit ? (string)$article['content'] : ''; $editorWithBlocks = true; require __DIR__ . '/_editor.php'; ?>
         </div>
         <div class="row-2">
             <div class="field" style="max-width:180px;">
@@ -129,97 +87,6 @@ $isEdit = !empty($article);
 </div>
 
 <script>
-(() => {
-    const visual = document.getElementById('visual-editor');
-    const source = document.getElementById('html-source');
-    const form = document.getElementById('ref-form');
-    const btnSource = document.getElementById('btn-source');
-    const imgInput = document.getElementById('img-input');
-    const coverInput = document.getElementById('cover-input');
-    let isSourceMode = false;
-
-    document.querySelectorAll('#ed-toolbar [data-cmd]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (isSourceMode) return;
-            visual.focus();
-            document.execCommand(btn.dataset.cmd, false, btn.dataset.val || null);
-        });
-    });
-
-    document.getElementById('btn-link').addEventListener('click', () => {
-        if (isSourceMode) return;
-        const url = prompt('Введите URL:', 'https://');
-        if (url) { visual.focus(); document.execCommand('createLink', false, url); }
-    });
-
-    btnSource.addEventListener('click', () => {
-        isSourceMode = !isSourceMode;
-        if (isSourceMode) {
-            source.value = visual.innerHTML;
-            visual.style.display = 'none';
-            source.style.display = 'block';
-            btnSource.classList.add('active');
-        } else {
-            visual.innerHTML = source.value;
-            source.style.display = 'none';
-            visual.style.display = 'block';
-            btnSource.classList.remove('active');
-        }
-    });
-
-    async function uploadFile(file, onSuccess) {
-        const fd = new FormData();
-        fd.append('image', file);
-        fd.append('csrf', document.getElementById('csrf-token').value);
-        try {
-            const res = await fetch('/admin/upload/image', { method: 'POST', body: fd });
-            const data = await res.json();
-            if (data.ok) onSuccess(data.url);
-            else alert(data.error || 'Ошибка загрузки');
-        } catch (err) {
-            alert('Ошибка загрузки: ' + err.message);
-        }
-    }
-
-    document.getElementById('btn-img').addEventListener('click', () => !isSourceMode && imgInput.click());
-    imgInput.addEventListener('change', () => {
-        if (imgInput.files[0]) uploadFile(imgInput.files[0], url => { visual.focus(); document.execCommand('insertImage', false, url); });
-        imgInput.value = '';
-    });
-
-    document.getElementById('btn-cover').addEventListener('click', () => coverInput.click());
-    coverInput.addEventListener('change', () => {
-        if (coverInput.files[0]) uploadFile(coverInput.files[0], url => document.getElementById('cover-url').value = url);
-        coverInput.value = '';
-    });
-
-    const blockSelect = document.getElementById('btn-insert-block');
-    if (blockSelect) {
-        blockSelect.addEventListener('change', () => {
-            const slug = blockSelect.value;
-            if (!slug) return;
-            const tag = '[block:' + slug + ']';
-            if (isSourceMode) {
-                source.value += '\n' + tag;
-            } else {
-                visual.focus();
-                document.execCommand('insertText', false, tag);
-            }
-            blockSelect.value = '';
-        });
-    }
-    const titleInp = form.querySelector('input[name="title"]');
-    const slugInp = form.querySelector('input[name="slug"]');
-    let slugTouched = slugInp.value.trim() !== '';
-    slugInp.addEventListener('input', () => { slugTouched = true; });
-    titleInp.addEventListener('input', () => {
-        if (slugTouched) return;
-        const map = {'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
-        slugInp.value = titleInp.value.toLowerCase().split('').map(c => map[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    });
-
-    form.addEventListener('submit', () => {
-        if (!isSourceMode) source.value = visual.innerHTML;
-    });
-})();
+(()=>{const f=document.querySelector("form"),t=f?.querySelector("input[name='title']"),s=f?.querySelector("input[name='slug']");if(!t||!s)return;let touch=s.value.trim()!=="";s.addEventListener("input",()=>touch=true);t.addEventListener("input",()=>{if(touch)return;const m={"а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"yo","ж":"zh","з":"z","и":"i","й":"y","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"kh","ц":"ts","ч":"ch","ш":"sh","щ":"shch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya"};s.value=t.value.toLowerCase().split("").map(c=>m[c]??c).join("").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");});})();
 </script>
+

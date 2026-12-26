@@ -9,6 +9,14 @@
     <a href="/admin/update?check=1" class="btn">Проверить сейчас</a>
 </div>
 
+<?php if (!empty($_GET['built'])): ?>
+    <?php $bLog = (string)($_SESSION['u38_build_log'] ?? 'Сборка пакетов модулей выполнена.'); unset($_SESSION['u38_build_log']); ?>
+    <div class="alert" style="padding:14px 16px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;margin-bottom:20px;">
+        <strong>✓ Пакеты модулей успешно пересобраны (dist/modules.json):</strong>
+        <pre style="margin:10px 0 0;padding:10px;background:#fff;border:1px solid #dcfce7;border-radius:6px;font-size:0.82rem;color:#0f172a;white-space:pre-wrap;"><?= $e($bLog) ?></pre>
+    </div>
+<?php endif; ?>
+
 <?php if (!empty($flash)): ?>
     <div class="alert" style="padding:12px 16px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;margin-bottom:20px;">
         <?= $e($flash) ?>

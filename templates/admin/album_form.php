@@ -34,7 +34,6 @@ $isEdit = !empty($album);
                     <input type="text" name="cover" id="cover-url" value="<?= $isEdit ? $e($album['cover']) : '' ?>" placeholder="/uploads/...">
                     <button type="button" class="btn btn-outline" id="btn-cover">Загрузить</button>
                 </div>
-                <input type="file" id="cover-input" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none;">
             </div>
 
             <div class="field" style="max-width:180px;">
@@ -45,7 +44,7 @@ $isEdit = !empty($album);
 
         <div class="field">
             <label>Описание альбома</label>
-            <textarea name="description" style="min-height:90px;font-family:inherit;"><?= $isEdit ? $e($album['description']) : '' ?></textarea>
+            <?php $editorField = 'description'; $editorValue = $isEdit ? (string)$album['description'] : ''; require __DIR__ . '/_editor.php'; ?>
         </div>
 
         <div class="checks">
@@ -61,13 +60,8 @@ $isEdit = !empty($album);
 
 <script>
 const coverInput = document.getElementById('cover-input');
-document.getElementById('btn-cover').addEventListener('click', () => coverInput.click());
-coverInput.addEventListener('change', async () => {
-    if (!coverInput.files[0]) return;
-    const fd = new FormData();
-    fd.append('image', coverInput.files[0]);
-    fd.append('csrf', document.getElementById('csrf-token').value);
-    const res = await fetch('/admin/upload/image', { method: 'POST', body: fd });
+document.getElementById('btn-cover').addEventListener('click', () => { if (window.u38OpenMediaPicker) { window.u38OpenMediaPicker(img => { document.getElementById('cover-url').value = img.url; }); } });
+
     const data = await res.json();
     if (data.ok) document.getElementById('cover-url').value = data.url;
     else alert(data.error || 'Ошибка загрузки');
@@ -83,3 +77,5 @@ albTitle.addEventListener('input', () => {
     albSlug.value = albTitle.value.toLowerCase().split('').map(c => map[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 });
 </script>
+
+
