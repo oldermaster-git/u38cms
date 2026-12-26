@@ -1,0 +1,27 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+$action = $argv[1] ?? '';
+$htdocs = getenv('WEB_ROOT') ?: dirname(__DIR__);
+
+if ($action === 'install') {
+    $cmd = sprintf(
+        '%s %s/cli-install.php --db-host=%s --db-name=%s --db-user=%s --db-pass=%s --db-prefix=%s --site-name=%s --site-url=%s --admin-user=%s --admin-email=%s --admin-pass=%s',
+        escapeshellarg(PHP_BINARY),
+        escapeshellarg($htdocs),
+        escapeshellarg((string)(getenv('DB_MAIN_HOST') ?: '127.0.0.1')),
+        escapeshellarg((string)getenv('DB_MAIN_NAME')),
+        escapeshellarg((string)getenv('DB_MAIN_USER')),
+        escapeshellarg((string)getenv('DB_MAIN_PASSWORD')),
+        escapeshellarg((string)(getenv('DB_MAIN_PREFIX') ?: 'u38_')),
+        escapeshellarg((string)(getenv('SETTINGS_site_name') ?: 'Мой сайт на u38 CMS')),
+        escapeshellarg((string)(getenv('BASE_URL') ?: '')),
+        escapeshellarg((string)(getenv('SETTINGS_admin_name') ?: 'admin')),
+        escapeshellarg((string)(getenv('SETTINGS_admin_email') ?: '')),
+        escapeshellarg((string)getenv('SETTINGS_admin_password'))
+    );
+    passthru($cmd, $exitCode);
+    exit($exitCode);
+}
+exit(0);

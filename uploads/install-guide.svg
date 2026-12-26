@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" width="600" height="340">
+  <!-- Ровный однотонный персиковый фон -->
+  <rect width="600" height="340" fill="#ffedd5"/>
+
+  <!-- Контрастное окно инсталлятора -->
+  <g transform="translate(115, 22)">
+    <rect x="0" y="8" width="370" height="218" rx="18" fill="#9a3412" opacity="0.12"/>
+    <rect width="370" height="218" rx="18" fill="#ffffff" stroke="#fdba74" stroke-width="2.5"/>
+    
+    <!-- Контрастная графитовая шапка окна -->
+    <path d="M 1.5 18 A 16.5 16.5 0 0 1 18 1.5 L 352 1.5 A 16.5 16.5 0 0 1 368.5 18 L 368.5 42 L 1.5 42 Z" fill="#0f172a"/>
+    <circle cx="24" cy="21.5" r="5.5" fill="#f97316"/>
+    <circle cx="43" cy="21.5" r="5.5" fill="#475569"/>
+    <circle cx="62" cy="21.5" r="5.5" fill="#475569"/>
+
+    <!-- Крупная яркая иконка установки -->
+    <g fill="none" stroke="#0f172a" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="185" y1="68" x2="185" y2="145" stroke="#ea580c"/>
+      <polyline points="154 118 185 148 216 118" stroke="#ea580c"/>
+      <polyline points="122 152 122 180 248 180 248 152"/>
+    </g>
+  </g>
+
+  <!-- Контрастная подпись внизу -->
+  <text x="300" y="284" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="28" fill="#0f172a" letter-spacing="0.5">
+    УСТАНОВКА <tspan fill="#ea580c">u38 CMS</tspan>
+  </text>
+  <text x="300" y="315" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="15" fill="#9a3412" letter-spacing="1.5">
+    ПОШАГОВЫЙ ФОТОГАЙД • v1.0.3
+  </text>
+</svg>

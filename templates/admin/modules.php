@@ -1,0 +1,145 @@
+<div class="top-bar">
+    <h1>Модули и обновления</h1>
+    <div class="actions">
+        <a href="/admin/modules?refresh=1" class="btn btn-outline">↻ Проверить обновления (u38.ru)</a>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+    <div>
+        <div style="font-size:0.82rem;text-transform:uppercase;color:var(--muted);font-weight:600;">Ядро системы</div>
+        <div style="font-size:1.1rem;font-weight:700;margin-top:2px;">u38 CMS v<?= $e($currentVersion ?? '') ?></div>
+        <?php if (!empty($coreRelease)): ?>
+            <div style="color:#1e3a8a;font-size:0.9rem;margin-top:4px;">Доступна новая версия <strong>v<?= $e((string)$coreRelease['version']) ?></strong>!</div>
+        <?php else: ?>
+            <div style="color:#15803d;font-size:0.88rem;margin-top:4px;">✓ Установлена актуальная версия ядра</div>
+        <?php endif; ?>
+    </div>
+    <?php if (!empty($coreRelease)): ?>
+        <form method="post" action="/admin/update/install" style="margin:0;">
+            <input type="hidden" name="_token" value="<?= $e($csrfToken) ?>">
+            <button type="submit" class="btn">⬇ Обновить ядро до v<?= $e((string)$coreRelease['version']) ?></button>
+        </form>
+    <?php endif; ?>
+</div>
+
+<?php if (!empty($flash)): ?>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:12px 16px;border-radius:8px;margin-bottom:20px;font-weight:500;">
+        <?= $e($flash) ?>
+    </div>
+<?php endif; ?>
+
+<div class="card" style="margin-bottom:24px;">
+    <h2 style="margin-top:0;font-size:1.15rem;">Установленные модули</h2>
+    <p style="color:var(--muted);font-size:0.9rem;margin-top:4px;">
+        Отключённые модули не загружают маршруты и не отображаются на сайте и в меню админ-панели. При удалении можно выбрать, сохранить или очистить таблицы в БД.
+    </p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Модуль</th>
+                <th>Описание</th>
+                <th>Версия</th>
+                <th>Статус</th>
+                <th style="text-align:right;">Действие</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($installed as $mod): ?>
+                <tr>
+                    <td style="white-space:nowrap;">
+                        <strong><?= $e($mod['title']) ?></strong>
+                        <?php if (!empty($mod['custom'])): ?>
+                            <span class="badge" style="margin-left:4px;">Внешний</span>
+                        <?php endif; ?>
+                        <?php if (!empty($mod['enabled']) && !empty($mod['admin_url'])): ?>
+                            <div style="margin-top:4px;">
+                                <a href="<?= $e($mod['admin_url']) ?>" style="font-size:0.82rem;color:var(--accent);text-decoration:none;">Открыть раздел →</a>
+                            </div>
+                        <?php endif; ?>
+                    </td>
+                    <td style="color:#334155;font-size:0.9rem;"><?= $e($mod['description']) ?></td>
+                    <td><span class="badge">v<?= $e($mod['version']) ?></span></td>
+                    <td>
+                        <?php if (!empty($mod['enabled'])): ?>
+                            <span class="badge badge-ok">Включён</span>
+                        <?php else: ?>
+                            <span class="badge">Отключён</span>
+                        <?php endif; ?>
+                    </td>
+                    <td style="text-align:right;white-space:nowrap;">
+                        <?php if (!empty($mod['core'])): ?>
+                            <span style="color:var(--muted);font-size:0.85rem;">Ядро системы</span>
+                        <?php else: ?>
+                            <div style="display:inline-flex;align-items:center;gap:6px;">
+                                <form method="post" action="/admin/modules/toggle" style="display:inline;">
+                                    <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
+                                    <input type="hidden" name="key" value="<?= $e($mod['key']) ?>">
+                                    <?php if (!empty($mod['enabled'])): ?>
+                                        <input type="hidden" name="enable" value="0">
+                                        <button type="submit" class="btn btn-outline" style="padding:5px 10px;font-size:0.85rem;">Отключить</button>
+                                    <?php else: ?>
+                                        <input type="hidden" name="enable" value="1">
+                                        <button type="submit" class="btn" style="padding:5px 10px;font-size:0.85rem;">Включить</button>
+                                    <?php endif; ?>
+                                </form>
+
+                                <form method="post" action="/admin/modules/delete" style="display:inline;"
+                                      onsubmit="if(!confirm('Удалить файлы модуля «<?= $e($mod['title']) ?>» с сервера?')) return false; this.drop_tables.value = confirm('Также удалить таблицы этого модуля из базы данных? (Отмена — удалить только файлы, данные сохранить)') ? '1' : '0'; return true;">
+                                    <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
+                                    <input type="hidden" name="key" value="<?= $e($mod['key']) ?>">
+                                    <input type="hidden" name="drop_tables" value="0">
+                                    <button type="submit" class="btn btn-danger" style="padding:5px 10px;font-size:0.85rem;" title="Удалить модуль с сервера">Удалить</button>
+                                </form>
+                            </div>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+
+<?php
+$availableRemote = array_filter($remote, static function (array $rMod) use ($installed): bool {
+    $rKey = strtolower((string)($rMod['key'] ?? ''));
+    return $rKey !== '' && !isset($installed[$rKey]);
+});
+?>
+<div class="card">
+    <h2 style="margin-top:0;font-size:1.15rem;">Доступные для установки модули (u38.ru)</h2>
+    <?php if (empty($availableRemote)): ?>
+        <p style="color:var(--muted);font-size:0.9rem;margin-bottom:0;">
+            Все доступные модули из официального репозитория <code>u38.ru</code> уже установлены на этом сайте.
+        </p>
+    <?php else: ?>
+        <table>
+            <thead>
+                <tr>
+                    <th>Модуль</th>
+                    <th>Описание</th>
+                    <th>Версия</th>
+                    <th style="text-align:right;">Установка</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($availableRemote as $rMod): ?>
+                    <?php $rKey = strtolower((string)($rMod['key'] ?? '')); ?>
+                    <tr>
+                        <td><strong><?= $e((string)($rMod['title'] ?? $rKey)) ?></strong></td>
+                        <td style="color:#334155;font-size:0.9rem;"><?= $e((string)($rMod['description'] ?? '')) ?></td>
+                        <td><span class="badge">v<?= $e((string)($rMod['version'] ?? '1.0.0')) ?></span></td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            <form method="post" action="/admin/modules/install" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
+                                <input type="hidden" name="key" value="<?= $e($rKey) ?>">
+                                <button type="submit" class="btn" style="padding:6px 12px;font-size:0.85rem;">⬇ Скачать и установить</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</div>
