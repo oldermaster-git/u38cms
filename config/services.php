@@ -192,31 +192,50 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
         $c->get(Auth::class),
         $c->get(ReferenceRepository::class)
     ));
-        // Вывод последних статей справочника на главной странице
+    // Вывод последних статей справочника и фото на главной странице
     $container->get(EventDispatcher::class)->on('page.before_render', function (stdClass $event) use ($container): void {
         if (($event->page->slug ?? '') !== 'home') {
             return;
         }
-        $articles = $container->get(ReferenceRepository::class)->getLatestArticles(5);
-        if (!empty($articles)) {
-            $event->extraHtml .= $container->get(View::class)->render('reference/home_widget', [
-                'articles' => $articles,
-            ], null);
+
+        if (\App\Services\ModuleManager::active('reference') && class_exists(ReferenceRepository::class)) {
+            try {
+                $articles = $container->get(ReferenceRepository::class)->getLatestArticles(5);
+                if (!empty($articles)) {
+                    $event->extraHtml .= $container->get(View::class)->render('reference/home_widget', [
+                        'articles' => $articles,
+                    ], null);
+                }
+            } catch (\Throwable) {
+            }
         }
+
+        if (\App\Services\ModuleManager::active('albums') && class_exists(AlbumRepository::class)) {
+            try {
                 $photos = $container->get(AlbumRepository::class)->getLatestPhotos(4);
-        if (!empty($photos)) {
-            $event->extraHtml .= $container->get(View::class)->render('albums/home_widget', [
-                'photos' => $photos,
-            ], null);
+                if (!empty($photos)) {
+                    $event->extraHtml .= $container->get(View::class)->render('albums/home_widget', [
+                        'photos' => $photos,
+                    ], null);
+                }
+            } catch (\Throwable) {
+            }
         }
     });
+        $container->set(\App\Modules\Blog\BlogRepository::class, fn($c) => new \App\Modules\Blog\BlogRepository(
+        $c->get(\App\Core\Database::class)
+    ));
 
-    $container->set(BlogRepository::class, fn(Container $c) => new BlogRepository($c->get(Database::class)));
-    $container->set(BlogController::class, fn(Container $c) => new BlogController(
+    $container->set(\App\Modules\Blog\TagService::class, fn($c) => new \App\Modules\Blog\TagService(
+    $c->get(\App\Core\Database::class)
+));
+
+    $container->set(BlogController::class, fn($c) => new BlogController(
         $c->get(BlogRepository::class),
         $c->get(PageRepository::class),
         $c->get(View::class),
         $c->get(EventDispatcher::class),
+        $c->get(\App\Modules\Blog\TagService::class),
         $c->get(Auth::class),
         $c->get(CommentService::class),
         $c->get(SchemaService::class)
