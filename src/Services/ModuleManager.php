@@ -52,7 +52,7 @@ final class ModuleManager
                 'admin_url'   => '/admin/blog',
             ],
             'reference' => [
-                'title'       => 'Двухуровневый справочник',
+                'title'       => 'Двухуровневый статьи',
                 'description' => 'База знаний и документация с вложенными разделами и виджетом на главной.',
                 'version'     => $ver,
                 'core'        => false,
@@ -95,7 +95,7 @@ final class ModuleManager
             ],
             'search' => [
                 'title'       => 'Поиск по сайту',
-                'description' => 'Полнотекстовый поиск по страницам, блогу, справочнику, альбомам и файлам (/search).',
+                'description' => 'Полнотекстовый поиск по страницам, блогу, статьям, альбомам и файлам (/search).',
                 'version'     => $ver,
                 'core'        => false,
             ],

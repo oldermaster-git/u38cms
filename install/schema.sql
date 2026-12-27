@@ -321,7 +321,7 @@ CREATE TABLE `{table}menu_items` (
 INSERT INTO `{table}menu_items` (`id`, `parent_id`, `location`, `title`, `url`, `sort_order`, `is_active`, `target_blank`) VALUES
 (1, NULL, 'header', 'Главная', '/', 10, 1, 0),
 (2, NULL, 'header', 'Блог', '/blog', 20, 1, 0),
-(3, NULL, 'header', 'Справочник', '/reference', 30, 1, 0),
+(3, NULL, 'header', 'Статьи', '/reference', 30, 1, 0),
 (4, NULL, 'header', 'Альбомы', '/albums', 40, 1, 0),
 (5, NULL, 'header', 'Файлы', '/files', 50, 1, 0);
 
@@ -469,7 +469,7 @@ INSERT IGNORE INTO `{table}home_widgets` (`id`, `slug`, `title`, `items_limit`, 
 (1, 'content', 'Основной текст и SEO главной', 1, 5, 1),
 (2, 'blog', 'Последние новости', 5, 10, 1),
 (3, 'files', 'Свежие файлы', 5, 20, 1),
-(4, 'reference', 'Новое в справочнике', 5, 30, 1),
+(4, 'reference', 'Новое в статьях', 5, 30, 1),
 (5, 'albums', 'Свежие фото', 4, 40, 1);
 
 --

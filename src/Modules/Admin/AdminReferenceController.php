@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Контроллер управления справочником (статьи и разделы 2 уровней) в панели администратора
+ * Контроллер управления статьями (статьи и разделы 2 уровней) в панели администратора
  * Файл: src/Modules/Admin/AdminReferenceController.php
  */
 
@@ -25,18 +25,59 @@ final class AdminReferenceController
 
     public function index(): string
     {
+        $catId = isset($_GET['cat']) ? (int)$_GET['cat'] : 0;
+        $q = trim((string)($_GET['q'] ?? ''));
+
+        $where = [];
+        $params = [];
+
+        if ($catId > 0) {
+            $where[] = '(a.category_id = ? OR c.parent_id = ?)';
+            $params[] = $catId;
+            $params[] = $catId;
+        }
+        if ($q !== '') {
+            $where[] = '(a.title LIKE ? OR a.slug LIKE ?)';
+            $params[] = '%' . $q . '%';
+            $params[] = '%' . $q . '%';
+        }
+
+        $whereSql = !empty($where) ? 'WHERE ' . implode(' AND ', $where) : '';
+
+        $countRow = $this->db->fetchOne(
+            "SELECT COUNT(*) AS cnt
+             FROM {reference_articles} a
+             LEFT JOIN {reference_categories} c ON c.id = a.category_id
+             {$whereSql}",
+            $params
+        );
+        $totalItems = (int)($countRow['cnt'] ?? 0);
+        $perPage = 25;
+        $totalPages = max(1, (int)ceil($totalItems / $perPage));
+        $page = max(1, min($totalPages, (int)($_GET['page'] ?? 1)));
+        $offset = ($page - 1) * $perPage;
+
         $articles = $this->db->fetchAll(
-            'SELECT a.*, c.title AS category_title, p.title AS parent_title
+            "SELECT a.*, c.title AS category_title, p.title AS parent_title
              FROM {reference_articles} a
              LEFT JOIN {reference_categories} c ON c.id = a.category_id
              LEFT JOIN {reference_categories} p ON p.id = c.parent_id
-             ORDER BY a.id DESC'
+             {$whereSql}
+             ORDER BY a.id DESC
+             LIMIT {$perPage} OFFSET {$offset}",
+            $params
         );
 
         return $this->view->render('admin/reference', [
-            'title'     => 'Справочник — Статьи',
-            'articles'  => $articles,
-            'csrfToken' => $this->auth->csrfToken(),
+            'title'       => 'Статьи',
+            'articles'    => $articles,
+            'tree'        => $this->repo->getCategoryTree(false),
+            'filterCat'   => $catId,
+            'filterQuery' => $q,
+            'page'        => $page,
+            'totalPages'  => $totalPages,
+            'totalItems'  => $totalItems,
+            'csrfToken'   => $this->auth->csrfToken(),
         ], 'admin/layout');
     }
 
@@ -48,7 +89,7 @@ final class AdminReferenceController
             : null;
 
         return $this->view->render('admin/reference_form', [
-            'title'      => $article ? 'Редактировать статью' : 'Новая статья справочника',
+            'title'      => $article ? 'Редактировать статью' : 'Новая статья',
             'article'    => $article,
             'tree'       => $this->repo->getCategoryTree(false),
             'csrfToken'  => $this->auth->csrfToken(),
@@ -116,6 +157,7 @@ final class AdminReferenceController
         header('Location: /admin/reference');
         exit;
     }
+
     public function categories(): string
     {
         $editId = isset($_GET['edit']) ? (int)$_GET['edit'] : 0;
@@ -126,7 +168,7 @@ final class AdminReferenceController
         $tree = $this->repo->getCategoryTree(false);
 
         return $this->view->render('admin/reference_categories', [
-            'title'     => 'Разделы справочника',
+            'title'     => 'Разделы статей',
             'tree'      => $tree,
             'editCat'   => $editCat,
             'csrfToken' => $this->auth->csrfToken(),
@@ -153,7 +195,6 @@ final class AdminReferenceController
             exit;
         }
 
-        // Гарантируем максимум 2 уровня: родителем может быть только корневой раздел
         if ($parentId !== null) {
             $parent = $this->db->fetchOne('SELECT `parent_id` FROM {reference_categories} WHERE `id` = ?', [$parentId]);
             if (!$parent || $parent['parent_id'] !== null || $parentId === $id) {

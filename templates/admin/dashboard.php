@@ -77,7 +77,7 @@ $renderZoneBox = static function (string $zoneTitle, string $zoneDesc, string $p
                             $links = [
                                 'blog'      => ['/admin/blog', 'Новости'],
                                 'files'     => ['/admin/files', 'Файлы'],
-                                'reference' => ['/admin/reference', 'Справочник'],
+                                'reference' => ['/admin/reference', 'Статьи'],
                                 'albums'    => ['/admin/albums', 'Альбомы'],
                             ];
                             foreach ($homeWidgets as $w):

@@ -1,12 +1,12 @@
 <?php
 /**
- * Блок свежих статей справочника с миниатюрами для главной страницы
+ * Блок свежих статей статей с миниатюрами для главной страницы
  * Файл: templates/reference/home_widget.php
  */
 ?>
 <section style="margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border);">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <h2 style="margin:0; font-size:1.3rem;">Новое в справочнике</h2>
+        <h2 style="margin:0; font-size:1.3rem;">Новое в статьях</h2>
         <a href="/reference" style="font-size:0.92rem; color:var(--accent); text-decoration:none; font-weight:500;">
             Весь каталог →
         </a>

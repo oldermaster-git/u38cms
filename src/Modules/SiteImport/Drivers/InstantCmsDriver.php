@@ -90,7 +90,7 @@ final class InstantCmsDriver implements ImportDriverInterface
                 $slug = $this->cleanSlug((string)$r['slug'], $ctype . '-' . $r['id']);
                 $target = match ($ctype) {
                     'pages'     => '/' . $slug . ' (Страницы)',
-                    'reference' => '/reference/' . $slug . ' (Справочник)',
+                    'reference' => '/reference/' . $slug . ' (Статьи)',
                     'albums'    => '/albums/' . $slug . ' (Альбомы)',
                     default     => "/blog/{$ctype}/{$slug} (Блог)",
                 };
@@ -149,7 +149,7 @@ final class InstantCmsDriver implements ImportDriverInterface
 
             if ($ctype === 'reference') {
                 $this->importReferenceType($uploadDir, $assetsCopied, $postsImported, $redirectsCreated, $errors);
-                $logs[] = "Тип [reference] ({$ctTitle}) -> перенесён в двухуровневый «Справочник».";
+                $logs[] = "Тип [reference] ({$ctTitle}) -> перенесён в двухуровневый «Статьи».";
                 continue;
             }
 

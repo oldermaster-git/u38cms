@@ -34,7 +34,7 @@ final class PageController
         $description = 'Правила бесплатного использования, модификации и обязательное требование о сохранении баннера u38 CMS в футере сайта.';
 
         $this->schema->setBreadcrumbs([
-            ['name' => 'Справочник', 'url' => '/reference'],
+            ['name' => 'Статьи', 'url' => '/reference'],
             ['name' => $title, 'url' => '/license'],
         ]);
         $this->schema->addWebPage($title, $description);

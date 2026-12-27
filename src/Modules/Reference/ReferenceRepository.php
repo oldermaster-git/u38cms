@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Репозиторий двухуровневого каталога разделов и статей справочника
+ * Репозиторий двухуровневого каталога разделов и статей
  * Файл: src/Modules/Reference/ReferenceRepository.php
  */
 
@@ -70,12 +70,30 @@ final class ReferenceRepository
         return $child;
     }
 
-    public function getArticlesByCategoryIds(array $categoryIds, int $limit = 100): array
+    public function countArticlesByCategoryIds(array $categoryIds): int
+    {
+        if (empty($categoryIds)) {
+            return 0;
+        }
+        $placeholders = implode(',', array_fill(0, count($categoryIds), '?'));
+        $row = $this->db->fetchOne(
+            "SELECT COUNT(*) AS cnt
+             FROM {reference_articles} a
+             WHERE a.category_id IN ({$placeholders}) AND a.is_active = 1 AND a.published_at <= NOW()",
+            array_map('intval', $categoryIds)
+        );
+        return (int)($row['cnt'] ?? 0);
+    }
+
+    public function getArticlesByCategoryIds(array $categoryIds, int $limit = 12, int $offset = 0): array
     {
         if (empty($categoryIds)) {
             return [];
         }
         $placeholders = implode(',', array_fill(0, count($categoryIds), '?'));
+        $limit = max(1, $limit);
+        $offset = max(0, $offset);
+
         return $this->db->fetchAll(
             "SELECT a.*, c.title AS category_title, c.slug AS category_slug, p.title AS parent_title, p.slug AS parent_slug
              FROM {reference_articles} a
@@ -83,13 +101,14 @@ final class ReferenceRepository
              LEFT JOIN {reference_categories} p ON p.id = c.parent_id
              WHERE a.category_id IN ({$placeholders}) AND a.is_active = 1 AND a.published_at <= NOW()
              ORDER BY a.sort_order ASC, a.published_at DESC
-             LIMIT {$limit}",
+             LIMIT {$limit} OFFSET {$offset}",
             array_map('intval', $categoryIds)
         );
     }
 
-    public function getLatestArticles(int $limit = 15): array
+    public function getLatestArticles(int $limit = 10): array
     {
+        $limit = max(1, $limit);
         return $this->db->fetchAll(
             "SELECT a.*, c.title AS category_title, c.slug AS category_slug, p.title AS parent_title, p.slug AS parent_slug
              FROM {reference_articles} a

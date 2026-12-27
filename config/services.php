@@ -264,7 +264,7 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
                 }
             }
 
-            // 3. Справочник (родной шаблон)
+            // 3. Статьи (родной шаблон)
             if ($slug === 'reference' && \App\Services\ModuleManager::active('reference') && class_exists(ReferenceRepository::class)) {
                 try {
                     $articles = $container->get(ReferenceRepository::class)->getLatestArticles($limit);

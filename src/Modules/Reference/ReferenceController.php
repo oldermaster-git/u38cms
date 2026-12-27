@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Публичный контроллер справочника (каталог 2 уровней и просмотр статей)
+ * Публичный контроллер статей (каталог 2 уровней и просмотр статей)
  * Файл: src/Modules/Reference/ReferenceController.php
  */
 
@@ -27,16 +27,19 @@ final class ReferenceController
     public function index(): string
     {
         $this->schema->setBreadcrumbs([
-            ['name' => 'Справочник', 'url' => '/reference'],
+            ['name' => 'Статьи', 'url' => '/reference'],
         ]);
-        $this->schema->addWebPage('Справочник', 'Каталог разделов и справочных материалов', 'CollectionPage', '/reference');
+        $this->schema->addWebPage('Статьи', 'Каталог разделов и публикаций', 'CollectionPage', '/reference');
 
         return $this->view->render('reference/catalog', [
-            'title'       => 'Справочник',
-            'description' => 'Каталог разделов и справочных материалов',
+            'title'       => 'Статьи',
+            'description' => 'Каталог разделов и публикаций',
             'tree'        => $this->repo->getCategoryTree(),
             'currentCat'  => null,
-            'articles'    => $this->repo->getLatestArticles(15),
+            'articles'    => $this->repo->getLatestArticles(10),
+            'page'        => 1,
+            'totalPages'  => 1,
+            'baseUrl'     => '/reference',
         ]);
     }
 
@@ -54,14 +57,13 @@ final class ReferenceController
 
         $cat = $this->repo->findCategoryByPath($parent, $child);
         if (!$cat) {
-            // Если категория не найдена и это 1-й уровень (/reference/slug) — пробуем открыть статью
             if ($child === null) {
                 return $this->show($parent);
             }
             return null;
         }
 
-        $breadcrumbs = [['name' => 'Справочник', 'url' => '/reference']];
+        $breadcrumbs = [['name' => 'Статьи', 'url' => '/reference']];
         if (!empty($cat['parent'])) {
             $breadcrumbs[] = ['name' => $cat['parent']['title'], 'url' => '/reference/' . $cat['parent']['slug']];
             $catUrl = '/reference/' . $cat['parent']['slug'] . '/' . $cat['slug'];
@@ -78,12 +80,21 @@ final class ReferenceController
             $catIds[] = (int)$sub['id'];
         }
 
+        $perPage = 12;
+        $totalItems = $this->repo->countArticlesByCategoryIds($catIds);
+        $totalPages = max(1, (int)ceil($totalItems / $perPage));
+        $page = max(1, min($totalPages, (int)($_GET['page'] ?? 1)));
+        $offset = ($page - 1) * $perPage;
+
         return $this->view->render('reference/catalog', [
             'title'       => $cat['title'],
             'description' => $cat['description'] ?? '',
             'tree'        => $this->repo->getCategoryTree(),
             'currentCat'  => $cat,
-            'articles'    => $this->repo->getArticlesByCategoryIds($catIds),
+            'articles'    => $this->repo->getArticlesByCategoryIds($catIds, $perPage, $offset),
+            'page'        => $page,
+            'totalPages'  => $totalPages,
+            'baseUrl'     => $catUrl,
         ]);
     }
 
@@ -101,7 +112,7 @@ final class ReferenceController
         $this->repo->incrementViews((int)$article['id']);
         $commentsTree = $this->comments->getApprovedTree('reference', (int)$article['id']);
 
-        $breadcrumbs = [['name' => 'Справочник', 'url' => '/reference']];
+        $breadcrumbs = [['name' => 'Статьи', 'url' => '/reference']];
         if (!empty($article['parent_slug'])) {
             $breadcrumbs[] = ['name' => $article['parent_title'], 'url' => '/reference/' . $article['parent_slug']];
             $catUrl = '/reference/' . $article['parent_slug'] . '/' . $article['category_slug'];

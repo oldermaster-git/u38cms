@@ -24,8 +24,8 @@ final class AdminBlocksController
             'visibility' => 'home,blog_index',
         ],
         'comments_reference' => [
-            'label'      => 'Последние комментарии справочника',
-            'heading'    => 'Последние комментарии справочника',
+            'label'      => 'Последние комментарии статей',
+            'heading'    => 'Последние комментарии статей',
             'shortcode'  => '[latest_comments:reference:5]',
             'visibility' => 'home,ref_index',
         ],

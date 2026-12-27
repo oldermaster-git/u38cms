@@ -105,7 +105,7 @@ final class SeoController
             }
         }
 
-        // 4. Справочник
+        // 4. Статьи
         if (ModuleManager::active('reference')) {
             try {
                 $refArts = $this->db->fetchAll('SELECT slug, published_at FROM {reference_articles} WHERE is_active = 1 ORDER BY published_at DESC LIMIT 5000');

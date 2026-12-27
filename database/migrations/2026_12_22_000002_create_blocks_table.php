@@ -26,7 +26,7 @@ return new class {
         ");
 
         $db->execute(
-            'INSERT INTO {blocks} (`slug`, `title`, `content`, `is_active`) VALUES (?, ?, ?, 1)',
+            'INSERT IGNORE INTO {blocks} (`slug`, `title`, `content`, `is_active`) VALUES (?, ?, ?, 1)',
             [
                 'footer_info',
                 'Дополнительный текст в подвале',

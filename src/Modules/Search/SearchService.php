@@ -102,7 +102,7 @@ final class SearchService
                 : ((string)$art['excerpt'] !== '' ? (string)$art['excerpt'] : (string)$art['description']);
 
             $results[] = [
-                'type'    => 'Справочник • ' . (string)$art['category_title'],
+                'type'    => 'Статьи • ' . (string)$art['category_title'],
                 'title'   => (string)$art['title'],
                 'url'     => '/reference/' . $art['slug'] . '.html',
                 'snippet' => $this->makeSnippet($source, $query),

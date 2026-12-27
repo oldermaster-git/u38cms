@@ -1,14 +1,14 @@
 <?php
 /**
- * Шаблон управления двухуровневым каталогом разделов справочника
+ * Шаблон управления двухуровневым каталогом разделов статей
  * Файл: templates/admin/reference_categories.php
  */
 $isEdit = !empty($editCat);
 ?>
 <div class="card" style="margin-bottom:24px;">
     <div class="top-bar">
-        <h1><?= $isEdit ? 'Редактировать раздел' : 'Новый раздел справочника' ?></h1>
-        <a href="/admin/reference" class="btn btn-outline">← К статьям справочника</a>
+        <h1><?= $isEdit ? 'Редактировать раздел' : 'Новый раздел статей' ?></h1>
+        <a href="/admin/reference" class="btn btn-outline">← К статьям статей</a>
     </div>
 
     <form method="post" action="/admin/reference/categories/save">

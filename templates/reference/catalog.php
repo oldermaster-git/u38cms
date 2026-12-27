@@ -1,15 +1,18 @@
 <?php
 /**
- * Шаблон каталога справочника (корень, раздел 1-го и 2-го уровня) с миниатюрами
+ * Шаблон каталога статей (корень, раздел 1-го и 2-го уровня) с миниатюрами и пагинацией
  * Файл: templates/reference/catalog.php
  */
+$page = $page ?? 1;
+$totalPages = $totalPages ?? 1;
+$baseUrl = $baseUrl ?? '/reference';
 ?>
 <article>
     <?php if ($currentCat): ?>
         <nav aria-label="Хлебные крошки" style="font-size:0.88rem;color:var(--muted);margin-bottom:10px;">
             <a href="/" style="color:var(--muted);text-decoration:none;">Главная</a>
             <span> / </span>
-            <a href="/reference" style="color:var(--muted);text-decoration:none;">Справочник</a>
+            <a href="/reference" style="color:var(--muted);text-decoration:none;">Статьи</a>
             <?php if (!empty($currentCat['parent'])): ?>
                 <span> / </span>
                 <a href="/reference/<?= $e($currentCat['parent']['slug']) ?>" style="color:var(--muted);text-decoration:none;">
@@ -28,7 +31,6 @@
     <?php endif; ?>
 
     <?php if (!$currentCat): ?>
-        <!-- На главной справочника показываем ТОЛЬКО разделы 1-го уровня -->
         <?php if (!empty($tree)): ?>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:32px;">
                 <?php foreach ($tree as $cat): ?>
@@ -48,7 +50,6 @@
             </div>
         <?php endif; ?>
     <?php elseif ($currentCat && !empty($currentCat['children'])): ?>
-        <!-- Разделы 2-го уровня выводятся только после выбора раздела 1-го уровня -->
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
             <?php foreach ($currentCat['children'] as $sub): ?>
                 <a href="/reference/<?= $e($currentCat['slug']) ?>/<?= $e($sub['slug']) ?>"
@@ -61,7 +62,7 @@
 
     <?php if (!empty($articles)): ?>
         <h2 style="font-size:1.2rem;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border);">
-            <?= $currentCat ? 'Материалы раздела' : 'Новые материалы справочника' ?>
+            <?= $currentCat ? 'Материалы раздела' : 'Новые публикации' ?>
         </h2>
         <div style="display:flex;flex-direction:column;gap:16px;">
             <?php foreach ($articles as $art): ?>
@@ -89,6 +90,23 @@
                 </div>
             <?php endforeach; ?>
         </div>
+
+        <?php if ($totalPages > 1): ?>
+            <nav aria-label="Страницы" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:24px;align-items:center;">
+                <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                    <?php $href = $i === 1 ? $baseUrl : $baseUrl . '?page=' . $i; ?>
+                    <?php if ($i === $page): ?>
+                        <span style="padding:6px 12px;border-radius:6px;background:var(--accent);color:#fff;font-weight:600;font-size:0.92rem;">
+                            <?= $i ?>
+                        </span>
+                    <?php else: ?>
+                        <a href="<?= $e($href) ?>" style="padding:6px 12px;border-radius:6px;border:1px solid var(--border);background:#fff;color:var(--text);text-decoration:none;font-size:0.92rem;">
+                            <?= $i ?>
+                        </a>
+                    <?php endif; ?>
+                <?php endfor; ?>
+            </nav>
+        <?php endif; ?>
     <?php else: ?>
         <p style="color:var(--muted);">В этом разделе пока нет опубликованных статей.</p>
     <?php endif; ?>

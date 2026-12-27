@@ -46,7 +46,7 @@ $isSpamTab = ($status === 'spam');
                 style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;background:#fff;min-width:200px;">
             <option value="all" <?= $type === 'all' ? 'selected' : '' ?>>Раздел: Все материалы</option>
             <option value="blog" <?= $type === 'blog' ? 'selected' : '' ?>>Блог</option>
-            <option value="reference" <?= $type === 'reference' ? 'selected' : '' ?>>Справочник (статьи)</option>
+            <option value="reference" <?= $type === 'reference' ? 'selected' : '' ?>>Статьи (статьи)</option>
             <option value="photo" <?= $type === 'photo' ? 'selected' : '' ?>>Фотоальбомы (фото)</option>
             <option value="file" <?= $type === 'file' ? 'selected' : '' ?>>Каталог файлов</option>
             <option value="page" <?= $type === 'page' ? 'selected' : '' ?>>Статические страницы</option>
@@ -114,7 +114,7 @@ $isSpamTab = ($status === 'spam');
                     $targetTitle = 'Блог: ' . (string)($item['post_title'] ?? $targetTitle);
                 } elseif ($etype === 'reference' && !empty($item['ref_slug'])) {
                     $targetUrl = '/reference/' . $item['ref_slug'] . '.html#comments';
-                    $targetTitle = 'Справочник: ' . (string)($item['ref_title'] ?? $targetTitle);
+                    $targetTitle = 'Статьи: ' . (string)($item['ref_title'] ?? $targetTitle);
                 } elseif ($etype === 'photo' && !empty($item['photo_slug'])) {
                     $targetUrl = '/photos/' . (int)$item['entity_id'] . '-' . $item['photo_slug'] . '#comments';
                     $targetTitle = 'Фото: ' . (string)($item['photo_title'] ?? $targetTitle);
