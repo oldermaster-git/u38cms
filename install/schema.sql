@@ -446,6 +446,45 @@ CREATE TABLE `{table}users` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- --------------------------------------------------------
+
+--
+-- Структура таблицы `{table}home_widgets`
+--
+
+CREATE TABLE IF NOT EXISTS `{table}home_widgets` (
+  `id` int UNSIGNED NOT NULL,
+  `slug` varchar(50) NOT NULL,
+  `title` varchar(191) NOT NULL,
+  `items_limit` int UNSIGNED NOT NULL DEFAULT '5',
+  `sort_order` int NOT NULL DEFAULT '10',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Дамп данных таблицы `{table}home_widgets`
+--
+
+INSERT IGNORE INTO `{table}home_widgets` (`id`, `slug`, `title`, `items_limit`, `sort_order`, `is_active`) VALUES
+(1, 'content', 'Основной текст и SEO главной', 1, 5, 1),
+(2, 'blog', 'Последние новости', 5, 10, 1),
+(3, 'files', 'Свежие файлы', 5, 20, 1),
+(4, 'reference', 'Новое в справочнике', 5, 30, 1),
+(5, 'albums', 'Свежие фото', 4, 40, 1);
+
+--
+-- Индексы таблицы `{table}home_widgets`
+--
+ALTER TABLE `{table}home_widgets`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uniq_home_widget_slug` (`slug`);
+
+--
+-- AUTO_INCREMENT для таблицы `{table}home_widgets`
+--
+ALTER TABLE `{table}home_widgets`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
 --
 -- Индексы сохранённых таблиц
 --

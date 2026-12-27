@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Admin;
 
 use App\Core\Auth;
+use App\Core\Database;
 use App\Core\View;
 use App\Modules\Pages\PageRepository;
 
@@ -13,7 +14,8 @@ final class AdminPagesController
     public function __construct(
         private readonly Auth $auth,
         private readonly PageRepository $pages,
-        private readonly View $view
+        private readonly View $view,
+        private readonly Database $db
     ) {}
 
     public function loginForm(): string
@@ -54,14 +56,76 @@ final class AdminPagesController
         $this->redirect('/admin/login');
     }
 
+    public function dashboard(): string
+    {
+        $this->requireAuth();
+
+        $homeWidgets = [];
+        try {
+            $homeWidgets = $this->db->fetchAll('SELECT * FROM {home_widgets} ORDER BY `sort_order` ASC, `id` ASC');
+        } catch (\Throwable) {
+        }
+
+        $zoneBlocks = [
+            'header_top'     => [],
+            'before_content' => [],
+            'sidebar'        => [],
+            'after_content'  => [],
+            'footer_top'     => [],
+        ];
+        try {
+            $rows = $this->db->fetchAll('SELECT `id`, `title`, `slug`, `position`, `visibility`, `is_active`, `sort_order` FROM {blocks} ORDER BY `sort_order` ASC, `id` ASC');
+            foreach ($rows as $r) {
+                $pos = (string)($r['position'] ?? '');
+                if (isset($zoneBlocks[$pos])) {
+                    $zoneBlocks[$pos][] = $r;
+                }
+            }
+        } catch (\Throwable) {
+        }
+
+        return $this->view->render('admin/dashboard', [
+            'title'       => 'Главная страница сайта',
+            'homePage'    => $this->pages->findBySlug('home'),
+            'homeWidgets' => $homeWidgets,
+            'zoneBlocks'  => $zoneBlocks,
+            'savedHome'   => isset($_GET['home_saved']),
+            'csrf'        => $this->auth->csrfToken(),
+        ], 'admin/layout');
+    }
+
     public function index(): string
     {
         $this->requireAuth();
+
         return $this->view->render('admin/pages_list', [
-            'title' => 'Страницы сайта',
+            'title' => 'Статические страницы',
             'pages' => $this->pages->getAll(),
             'csrf'  => $this->auth->csrfToken(),
         ], 'admin/layout');
+    }
+
+    public function saveHomeWidgets(): void
+    {
+        $this->requireAuth();
+        $this->checkCsrf();
+
+        $widgets = is_array($_POST['widgets'] ?? null) ? $_POST['widgets'] : [];
+        foreach ($widgets as $id => $row) {
+            $title = trim((string)($row['title'] ?? ''));
+            $limit = max(1, min(50, (int)($row['items_limit'] ?? 5)));
+            $order = (int)($row['sort_order'] ?? 0);
+            $active = isset($row['is_active']) ? 1 : 0;
+
+            if ($title !== '') {
+                $this->db->execute(
+                    'UPDATE {home_widgets} SET `title` = ?, `items_limit` = ?, `sort_order` = ?, `is_active` = ? WHERE `id` = ?',
+                    [$title, $limit, $order, $active, (int)$id]
+                );
+            }
+        }
+
+        $this->redirect('/admin?home_saved=1');
     }
 
     public function createForm(): string
@@ -91,7 +155,7 @@ final class AdminPagesController
         }
 
         $this->pages->create($data);
-        $this->redirect('/admin');
+        $this->redirect('/admin/pages');
     }
 
     public function editForm(string $id): ?string
@@ -122,7 +186,7 @@ final class AdminPagesController
 
         $data = $this->extractFormData();
         $this->pages->update($page->id, $data);
-        $this->redirect('/admin');
+        $this->redirect($page->slug === 'home' ? '/admin' : '/admin/pages');
     }
 
     public function delete(string $id): void
@@ -130,8 +194,9 @@ final class AdminPagesController
         $this->requireAuth();
         $this->checkCsrf();
         $this->pages->delete((int) $id);
-        $this->redirect('/admin');
+        $this->redirect('/admin/pages');
     }
+
     public function manual(): string
     {
         $this->requireAuth();

@@ -192,39 +192,106 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
         $c->get(Auth::class),
         $c->get(ReferenceRepository::class)
     ));
-    // Вывод последних статей справочника и фото на главной странице
+    // Вывод настраиваемых блоков на главной странице из таблицы {home_widgets}
     $container->get(EventDispatcher::class)->on('page.before_render', function (stdClass $event) use ($container): void {
         if (($event->page->slug ?? '') !== 'home') {
             return;
         }
 
-        if (\App\Services\ModuleManager::active('reference') && class_exists(ReferenceRepository::class)) {
-            try {
-                $articles = $container->get(ReferenceRepository::class)->getLatestArticles(5);
-                if (!empty($articles)) {
-                    $event->extraHtml .= $container->get(View::class)->render('reference/home_widget', [
-                        'articles' => $articles,
-                    ], null);
-                }
-            } catch (\Throwable) {
-            }
+        $db = $container->get(Database::class);
+        $view = $container->get(View::class);
+        $e = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        try {
+            $widgets = $db->fetchAll('SELECT * FROM {home_widgets} WHERE `is_active` = 1 ORDER BY `sort_order` ASC, `id` ASC');
+        } catch (\Throwable) {
+            return;
         }
 
-        if (\App\Services\ModuleManager::active('albums') && class_exists(AlbumRepository::class)) {
-            try {
-                $photos = $container->get(AlbumRepository::class)->getLatestPhotos(4);
-                if (!empty($photos)) {
-                    $event->extraHtml .= $container->get(View::class)->render('albums/home_widget', [
-                        'photos' => $photos,
-                    ], null);
+        foreach ($widgets as $w) {
+            $slug  = (string) ($w['slug'] ?? '');
+            $title = (string) ($w['title'] ?? '');
+            $limit = max(1, (int) ($w['items_limit'] ?? 5));
+
+            // 1. Последние новости (Блог)
+            if ($slug === 'blog' && \App\Services\ModuleManager::active('blog')) {
+                try {
+                    $posts = $db->fetchAll(
+                        'SELECT `title`, `slug`, `published_at` FROM {blog_posts} WHERE `is_active` = 1 AND `published_at` <= NOW() ORDER BY `published_at` DESC LIMIT ' . $limit
+                    );
+                    if (!empty($posts)) {
+                        $html = '<section class="home-widget home-widget-blog" style="margin-top:2rem;">';
+                        $html .= '<h2>' . $e($title) . '</h2><ul style="list-style:none;padding:0;margin:0;">';
+                        foreach ($posts as $p) {
+                            $date = !empty($p['published_at']) ? date('d.m.Y', strtotime((string)$p['published_at'])) : '';
+                            $html .= '<li style="padding:8px 0;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:12px;">';
+                            $html .= '<a href="/blog/' . $e((string)$p['slug']) . '">' . $e((string)$p['title']) . '</a>';
+                            if ($date !== '') {
+                                $html .= '<span style="color:#64748b;font-size:0.88rem;white-space:nowrap;">' . $date . '</span>';
+                            }
+                            $html .= '</li>';
+                        }
+                        $html .= '</ul></section>';
+                        $event->extraHtml .= $html;
+                    }
+                } catch (\Throwable) {
                 }
-            } catch (\Throwable) {
+            }
+
+            // 2. Свежие файлы
+            if ($slug === 'files' && \App\Services\ModuleManager::active('files')) {
+                try {
+                    $files = $db->fetchAll(
+                        'SELECT `title`, `slug`, `created_at` FROM {files} WHERE `is_active` = 1 ORDER BY `created_at` DESC, `id` DESC LIMIT ' . $limit
+                    );
+                    if (!empty($files)) {
+                        $html = '<section class="home-widget home-widget-files" style="margin-top:2rem;">';
+                        $html .= '<h2>' . $e($title) . '</h2><ul style="list-style:none;padding:0;margin:0;">';
+                        foreach ($files as $f) {
+                            $date = !empty($f['created_at']) ? date('d.m.Y', strtotime((string)$f['created_at'])) : '';
+                            $html .= '<li style="padding:8px 0;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:12px;">';
+                            $html .= '<a href="/files/' . $e((string)$f['slug']) . '">' . $e((string)$f['title']) . '</a>';
+                            if ($date !== '') {
+                                $html .= '<span style="color:#64748b;font-size:0.88rem;white-space:nowrap;">' . $date . '</span>';
+                            }
+                            $html .= '</li>';
+                        }
+                        $html .= '</ul></section>';
+                        $event->extraHtml .= $html;
+                    }
+                } catch (\Throwable) {
+                }
+            }
+
+            // 3. Справочник (родной шаблон)
+            if ($slug === 'reference' && \App\Services\ModuleManager::active('reference') && class_exists(ReferenceRepository::class)) {
+                try {
+                    $articles = $container->get(ReferenceRepository::class)->getLatestArticles($limit);
+                    if (!empty($articles)) {
+                        $event->extraHtml .= $view->render('reference/home_widget', [
+                            'articles' => $articles,
+                            'title'    => $title,
+                        ], null);
+                    }
+                } catch (\Throwable) {
+                }
+            }
+
+            // 4. Фотоальбомы (родной шаблон)
+            if ($slug === 'albums' && \App\Services\ModuleManager::active('albums') && class_exists(AlbumRepository::class)) {
+                try {
+                    $photos = $container->get(AlbumRepository::class)->getLatestPhotos($limit);
+                    if (!empty($photos)) {
+                        $event->extraHtml .= $view->render('albums/home_widget', [
+                            'photos' => $photos,
+                            'title'  => $title,
+                        ], null);
+                    }
+                } catch (\Throwable) {
+                }
             }
         }
     });
-        $container->set(\App\Modules\Blog\BlogRepository::class, fn($c) => new \App\Modules\Blog\BlogRepository(
-        $c->get(\App\Core\Database::class)
-    ));
 
     $container->set(\App\Modules\Blog\TagService::class, fn($c) => new \App\Modules\Blog\TagService(
     $c->get(\App\Core\Database::class)
@@ -275,8 +342,10 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
     $container->set(AdminPagesController::class, fn(Container $c) => new AdminPagesController(
         $c->get(Auth::class),
         $c->get(PageRepository::class),
-        $c->get(View::class)
+        $c->get(View::class),
+        $c->get(Database::class)
     ));
+
     $container->set(AdminBlogController::class, fn(Container $c) => new AdminBlogController(
         $c->get(Auth::class),
         $c->get(BlogRepository::class),

@@ -61,7 +61,9 @@ return static function (Router $router): void {
     $router->post('/register', [AuthController::class, 'register']);
 
     // Админка: страницы и устав (ядро)
-    $router->get('/admin', [AdminPagesController::class, 'index']);
+    $router->get('/admin', [AdminPagesController::class, 'dashboard']);
+    $router->post('/admin/home-widgets', [AdminPagesController::class, 'saveHomeWidgets']);
+    $router->get('/admin/pages', [AdminPagesController::class, 'index']);
     $router->get('/admin/pages/create', [AdminPagesController::class, 'createForm']);
     $router->post('/admin/pages/create', [AdminPagesController::class, 'store']);
     $router->get('/admin/pages/edit/{id}', [AdminPagesController::class, 'editForm']);

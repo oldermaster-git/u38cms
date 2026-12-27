@@ -1,6 +1,6 @@
 <div class="card">
     <div class="top-bar">
-        <h1>Страницы сайта</h1>
+        <h1>Статические страницы</h1>
         <a class="btn" href="/admin/pages/create">+ Добавить страницу</a>
     </div>
     <table>

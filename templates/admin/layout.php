@@ -89,7 +89,7 @@ $cmsVer = is_file($vFile) ? (string)(require $vFile) : '';
                 <div class="nav-drop">
                     <button type="button" class="nav-drop-btn">Контент ▾</button>
                     <div class="nav-drop-menu">
-                        <a href="/admin">Страницы</a>
+                        <a href="/admin/pages">Страницы</a>
                         <?php if ($modActive('blog')): ?><a href="/admin/blog">Блог</a><?php endif; ?>
                         <?php if ($modActive('reference')): ?><a href="/admin/reference">Справочник</a><?php endif; ?>
                         <?php if ($modActive('albums')): ?><a href="/admin/albums">Фотоальбомы</a><?php endif; ?>

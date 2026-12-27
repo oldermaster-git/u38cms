@@ -117,8 +117,23 @@ final class AdminBlocksController
             ? $this->db->fetchOne('SELECT * FROM {blocks} WHERE `id` = ?', [$id])
             : null;
 
+        if ($block === null && isset($_GET['position'])) {
+            $pos = trim((string)$_GET['position']);
+            $positions = BlockService::getPositions();
+            $block = [
+                'id'         => 0,
+                'title'      => '',
+                'slug'       => '',
+                'position'   => isset($positions[$pos]) ? $pos : 'none',
+                'visibility' => trim((string)($_GET['vis'] ?? 'all')),
+                'sort_order' => 10,
+                'content'    => '',
+                'is_active'  => 1,
+            ];
+        }
+
         return $this->view->render('admin/block_form', [
-            'title'        => $block ? 'Редактировать блок' : 'Новый блок',
+            'title'        => (!empty($block['id'])) ? 'Редактировать блок' : 'Новый блок',
             'block'        => $block,
             'positions'    => BlockService::getPositions(),
             'visibilities' => BlockService::getVisibilities(),

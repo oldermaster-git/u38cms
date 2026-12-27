@@ -21,7 +21,7 @@
 
         <div class="field">
             <label>Содержимое страницы</label>
-            <?php $editorField = 'content'; $editorValue = $isEdit ? (string)$page['content'] : ''; $editorWithBlocks = true; require __DIR__ . '/_editor.php'; ?>
+            <?php $editorField = 'content'; $editorValue = (string)($page?->content ?? ''); $editorWithBlocks = true; require __DIR__ . '/_editor.php'; ?>
         </div>
 
         <button class="btn" type="submit">Сохранить страницу</button>
