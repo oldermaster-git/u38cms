@@ -246,7 +246,7 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
                                 $html .= '<div style="display:flex;gap:16px;align-items:flex-start;padding-bottom:16px;border-bottom:1px solid #e2e8f0;">';
                                 if (!empty($p['cover'])) {
                                     $html .= '<a href="/blog/' . $e((string)$p['slug']) . '" style="flex-shrink:0;">';
-                                    $html .= '<img src="' . $e((string)$p['cover']) . '" alt="' . $e((string)$p['title']) . '" style="width:116px;height:78px;object-fit:cover;border-radius:8px;display:block;border:1px solid #e2e8f0;">';
+                                    $html .= '<img src="' . $e((string)$p['cover']) . '" alt="' . $e((string)$p['title']) . '" style="width:130px;height:82px;object-fit:contain;background:#f8fafc;padding:4px;border-radius:8px;display:block;border:1px solid #e2e8f0;">';
                                     $html .= '</a>';
                                 }
                                 $html .= '<div style="min-width:0;flex:1;">';
