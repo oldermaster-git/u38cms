@@ -12,7 +12,7 @@ main article.u38-blog-card a.u38-blog-cover img { max-width: 160px; max-height: 
 <?php if (!empty($years)): ?>
 <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
     <?php foreach ($years as $yr): ?>
-        <?php $href = ($yr === $years[0]) ? '/blog' : '/news?year=' . $yr; ?>
+        <?php $href = ($yr === $years[0]) ? '/blog' : '/blog?year=' . $yr; ?>
         <a href="<?= $href ?>" style="padding:6px 16px;border-radius:99px;text-decoration:none;font-size:0.92rem;font-weight:600;<?= ($currentYear === $yr) ? 'background:var(--accent);color:#fff;border:1px solid var(--accent);' : 'background:#fff;color:#334155;border:1px solid var(--border);' ?>"><?= $yr ?></a>
     <?php endforeach; ?>
 </div>

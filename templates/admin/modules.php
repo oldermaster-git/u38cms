@@ -11,6 +11,8 @@
         <div style="font-size:1.1rem;font-weight:700;margin-top:2px;">u38 CMS v<?= $e($currentVersion ?? '') ?></div>
         <?php if (!empty($coreRelease)): ?>
             <div style="color:#1e3a8a;font-size:0.9rem;margin-top:4px;">Доступна новая версия <strong>v<?= $e((string)$coreRelease['version']) ?></strong>!</div>
+        <?php elseif (!empty($checkError)): ?>
+            <div style="color:#b45309;font-size:0.88rem;margin-top:4px;">⚠ Не удалось проверить наличие обновлений ядра</div>
         <?php else: ?>
             <div style="color:#15803d;font-size:0.88rem;margin-top:4px;">✓ Установлена актуальная версия ядра</div>
         <?php endif; ?>
@@ -28,6 +30,25 @@
         <?= $e($flash) ?>
     </div>
 <?php endif; ?>
+
+<?php
+$remoteByKey = [];
+$outdatedModules = [];
+foreach ($remote as $rItem) {
+    $rk = strtolower((string)($rItem['key'] ?? ''));
+    if ($rk !== '') {
+        $remoteByKey[$rk] = $rItem;
+    }
+}
+foreach ($installed as $lMod) {
+    $lk = strtolower((string)($lMod['key'] ?? ''));
+    $lVer = (string)($lMod['version'] ?? '0');
+    $rVer = (string)($remoteByKey[$lk]['version'] ?? '');
+    if ($rVer !== '' && version_compare($rVer, $lVer, '>')) {
+        $outdatedModules[] = ($lMod['title'] ?? $lk) . " (v{$lVer} → v{$rVer})";
+    }
+}
+?>
 
 <div class="card" style="margin-bottom:24px;">
     <h2 style="margin-top:0;font-size:1.15rem;">Установленные модули</h2>
@@ -60,7 +81,21 @@
                         <?php endif; ?>
                     </td>
                     <td style="color:#334155;font-size:0.9rem;"><?= $e($mod['description']) ?></td>
-                    <td><span class="badge">v<?= $e($mod['version']) ?></span></td>
+                    <td>
+                        <?php
+                        $mKey = strtolower((string)($mod['key'] ?? ''));
+                        $mVer = (string)($mod['version'] ?? '');
+                        $remVer = (string)($remoteByKey[$mKey]['version'] ?? '');
+                        $isOutdated = ($remVer !== '' && version_compare($remVer, $mVer, '>'));
+                        ?>
+                        <?php if ($isOutdated): ?>
+                            <span class="badge" style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;white-space:nowrap;" title="Доступна новая версия v<?= $e($remVer) ?>">
+                                v<?= $e($mVer) ?> → v<?= $e($remVer) ?>
+                            </span>
+                        <?php else: ?>
+                            <span class="badge">v<?= $e($mVer) ?></span>
+                        <?php endif; ?>
+                    </td>
                     <td>
                         <?php if (!empty($mod['enabled'])): ?>
                             <span class="badge badge-ok">Включён</span>

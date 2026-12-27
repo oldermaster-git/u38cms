@@ -235,7 +235,6 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
         $c->get(PageRepository::class),
         $c->get(View::class),
         $c->get(EventDispatcher::class),
-        $c->get(\App\Modules\Blog\TagService::class),
         $c->get(Auth::class),
         $c->get(CommentService::class),
         $c->get(SchemaService::class)
@@ -393,11 +392,8 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
             (require $extServiceFile)($container, $config);
         }
     }
-        // Автоподключение сервисов внешних модулей (src/Modules/*/services.php)
-    foreach (glob(dirname(__DIR__) . '/src/Modules/*/services.php') ?: array() as $extServiceFile) {
-        $modKey = strtolower(basename(dirname($extServiceFile)));
-        if (\App\Services\ModuleManager::active($modKey)) {
-            (require $extServiceFile)($container);
-        }
-    }
+
+    // Регистрация маршрутов приложения
+    $registerRoutes = require ROOT_DIR . '/config/routes.php';
+    $registerRoutes($container->get(Router::class));
 };

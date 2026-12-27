@@ -36,7 +36,7 @@ final class AdminModulesController
             'installed'      => $this->modules->getInstalledModules(),
             'remote'         => $this->modules->fetchRemoteCatalog($force),
             'currentVersion' => $this->updater->currentVersion(),
-            'coreRelease'    => $this->updater->checkUpdate($force),
+            'coreRelease'    => (function () use ($force, &$flash) { try { return $this->updater->checkUpdate($force); } catch (\Throwable $e) { $flash = 'Ошибка проверки обновлений: ' . $e->getMessage(); return null; } })(),
             'csrfToken'      => $this->auth->csrfToken(),
             'flash'          => $flash,
         ], 'admin/layout');

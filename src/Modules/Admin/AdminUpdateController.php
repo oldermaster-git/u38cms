@@ -29,10 +29,17 @@ class AdminUpdateController
         $flash = $_SESSION['flash_update'] ?? null;
         unset($_SESSION['flash_update']);
 
+        $release = null;
+        try {
+            $release = $this->updater->checkUpdate($force);
+        } catch (\Throwable $e) {
+            $flash = 'Ошибка проверки обновлений: ' . $e->getMessage();
+        }
+
         return $this->view->render('admin/update', [
             'title'          => 'Обновление системы',
             'currentVersion' => $this->updater->currentVersion(),
-            'release'        => $this->updater->checkUpdate($force),
+            'release'        => $release,
             'csrf'           => $this->auth->csrfToken(),
             'flash'          => $flash,
             'isAdmin'        => $this->auth->isAdmin(),

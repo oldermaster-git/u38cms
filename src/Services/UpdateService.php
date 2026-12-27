@@ -45,16 +45,24 @@ final class UpdateService
             ]);
             $raw = @file_get_contents(self::MANIFEST_URL, false, $ctx);
             if ($raw === false) {
+                if ($force) {
+                    throw new RuntimeException('Не удалось связаться с сервером обновлений.');
+                }
                 return null;
-            }
-            if (is_dir(dirname($cacheFile))) {
-                @file_put_contents($cacheFile, $raw);
             }
         }
 
         $data = json_decode($raw, true);
         if (!is_array($data) || empty($data['version'])) {
+            @unlink($cacheFile);
+            if ($force) {
+                throw new RuntimeException('Сервер обновлений вернул некорректный манифест (ожидался JSON).');
+            }
             return null;
+        }
+
+        if ($force && is_dir(dirname($cacheFile))) {
+            @file_put_contents($cacheFile, $raw);
         }
 
         return version_compare((string)$data['version'], $this->currentVersion(), '>') ? $data : null;

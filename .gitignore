@@ -1,7 +1,0 @@
-/config/config.php
-/uploads/*
-!/uploads/.gitkeep
-/storage/*
-!/storage/.gitkeep
-/dist/*
-/spy.php

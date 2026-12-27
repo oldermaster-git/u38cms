@@ -23,7 +23,7 @@ class Migrator
     {
         $sql = "CREATE TABLE IF NOT EXISTS {migrations} (
             id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            migration VARCHAR(255) NOT NULL UNIQUE,
+            migration VARCHAR(190) NOT NULL UNIQUE,
             batch INT UNSIGNED NOT NULL,
             executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
@@ -51,7 +51,7 @@ class Migrator
         ));
     }
 
-    public function migrate(): array
+        public function migrate(): array
     {
         $pending = $this->getPending();
         if (empty($pending)) {
@@ -63,7 +63,20 @@ class Migrator
 
         foreach ($pending as $name) {
             $instance = require $this->migrationsPath . '/' . $name . '.php';
-            $instance->up($this->db);
+            try {
+                $instance->up($this->db);
+            } catch (\Throwable $e) {
+                $msg = $e->getMessage();
+                if (
+                    !str_contains($msg, '1050') &&
+                    !str_contains($msg, '1060') &&
+                    !str_contains($msg, '1061') &&
+                    !str_contains($msg, 'already exists') &&
+                    !str_contains($msg, 'Duplicate')
+                ) {
+                    throw $e;
+                }
+            }
 
             $this->db->execute(
                 "INSERT INTO {migrations} (migration, batch) VALUES (:m, :b)",
@@ -132,8 +145,6 @@ class Migrator
             '};',
             '',
         ]);
-        file_put_contents($this->migrationsPath . '/' . $filename, $stub);
-PHP;
         file_put_contents($this->migrationsPath . '/' . $filename, $stub . "\n");
         return $filename;
     }
