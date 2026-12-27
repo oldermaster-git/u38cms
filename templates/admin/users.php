@@ -11,10 +11,14 @@ $roleLabels = [
 ];
 ?>
 <?php if (!empty($flash)): ?>
-    <div class="alert alert-success" style="margin-bottom:16px;"><?= $e($flash) ?></div>
+    <div style="background:#dcfce7;border:1px solid #86efac;color:#166534;padding:12px 16px;border-radius:8px;margin-bottom:16px;font-weight:600;">
+        ✓ <?= $e($flash) ?>
+    </div>
 <?php endif; ?>
 <?php if (!empty($error)): ?>
-    <div class="alert alert-danger" style="margin-bottom:16px;"><?= $e($error) ?></div>
+    <div style="background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;padding:12px 16px;border-radius:8px;margin-bottom:16px;font-weight:600;">
+        ✕ <?= $e($error) ?>
+    </div>
 <?php endif; ?>
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-bottom:20px;">
@@ -24,9 +28,9 @@ $roleLabels = [
         <p style="font-size:0.9rem;color:#475569;margin:0 0 14px;">
             Сейчас самостоятельная регистрация по адресу <code>/register</code>:
             <?php if ($allowRegister): ?>
-                <span class="badge badge-ok">Разрешена</span>
+                <span class="badge" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;font-size:0.88rem;padding:4px 10px;font-weight:700;">● Разрешена</span>
             <?php else: ?>
-                <span class="badge">Отключена</span>
+                <span class="badge" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;font-size:0.88rem;padding:4px 10px;font-weight:700;">● Отключена</span>
             <?php endif; ?>
         </p>
         <form method="post" action="/admin/users/toggle-registration" style="margin:0;">

@@ -122,6 +122,7 @@ $cmsVer = is_file($vFile) ? (string)(require $vFile) : '';
                         <a href="/admin/analytics">Статистика посещений</a>
                         <a href="/admin/backups">Резервные копии</a>
                         <a href="/admin/users">Пользователи и 2FA</a>
+                        <a href="/admin/audit">Журнал аудита</a>
                         <div style="border-top:1px solid var(--border);margin:5px 0;"></div>
                         <a href="/admin/manual" style="font-weight:600;color:var(--accent);">📘 Устав и руководство</a>
                         <?php if (in_array($_SERVER['HTTP_HOST'] ?? '', ['test.u38.ru', 'u38.ru'], true)): ?><a href="/admin/update" style="font-weight:600;color:#0f172a;">📦 Сборка дистрибутива</a><?php endif; ?>

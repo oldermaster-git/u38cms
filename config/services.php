@@ -404,7 +404,7 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
         $c->get(TotpService::class),
         $c->get(AuditService::class),
         $config,
-        $configPath
+        $configPath . '/config/config.php'
     ));
     $container->set(AdminAuditController::class, fn(Container $c) => new AdminAuditController(
         $c->get(Auth::class),
@@ -427,7 +427,7 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
         $c->get(View::class),
         $c->get(Cache::class),
         $config,
-        $configPath
+        $configPath . '/config/config.php'
     ));
         $container->set(UpdateService::class, fn(Container $c) => new UpdateService(
         $c->get(Database::class),
