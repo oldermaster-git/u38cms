@@ -147,6 +147,7 @@ $container->set(AdminContentTypesController::class, fn(Container $c) => new Admi
         $c->get(EventDispatcher::class),
         $c->get(SchemaService::class)
     ));
+
         $container->set(AlbumRepository::class, fn(Container $c) => new AlbumRepository($c->get(Database::class)));
     $container->set(AlbumController::class, fn(Container $c) => new AlbumController(
         $c->get(AlbumRepository::class),
@@ -297,6 +298,7 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
     $c->get(\App\Core\Database::class)
 ));
 
+    $container->set(BlogRepository::class, fn(Container $c) => new BlogRepository($c->get(Database::class)));
     $container->set(BlogController::class, fn($c) => new BlogController(
         $c->get(BlogRepository::class),
         $c->get(PageRepository::class),
