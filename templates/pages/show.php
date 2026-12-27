@@ -3,4 +3,5 @@
     <div class="page-content">
         <?= $page->content ?>
     </div>
+    <?= $extraHtml ?? '' ?>
 </article>

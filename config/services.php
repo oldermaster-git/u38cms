@@ -218,27 +218,55 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
             if ($slug === 'blog' && \App\Services\ModuleManager::active('blog')) {
                 try {
                     $posts = $db->fetchAll(
-                        'SELECT `title`, `slug`, `published_at` FROM {blog_posts} WHERE `is_active` = 1 AND `published_at` <= NOW() ORDER BY `published_at` DESC LIMIT ' . $limit
+                        'SELECT `title`, `slug`, `excerpt`, `content`, `cover`, `published_at` FROM {blog_posts} WHERE `is_active` = 1 AND `published_at` <= NOW() ORDER BY `published_at` DESC LIMIT ' . $limit
                     );
                     if (!empty($posts)) {
                         $html = '<section class="home-widget home-widget-blog" style="margin-top:2rem;">';
-                        $html .= '<h2>' . $e($title) . '</h2><ul style="list-style:none;padding:0;margin:0;">';
-                        foreach ($posts as $p) {
-                            $date = !empty($p['published_at']) ? date('d.m.Y', strtotime((string)$p['published_at'])) : '';
-                            $html .= '<li style="padding:8px 0;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:12px;">';
-                            $html .= '<a href="/blog/' . $e((string)$p['slug']) . '">' . $e((string)$p['title']) . '</a>';
-                            if ($date !== '') {
-                                $html .= '<span style="color:#64748b;font-size:0.88rem;white-space:nowrap;">' . $date . '</span>';
-                            }
-                            $html .= '</li>';
+                        if ($title !== '') {
+                            $html .= '<h2>' . $e($title) . '</h2>';
                         }
-                        $html .= '</ul></section>';
+
+                        if ($limit === 1) {
+                            $p = $posts[0];
+                            $date = !empty($p['published_at']) ? date('d.m.Y', strtotime((string)$p['published_at'])) : '';
+                            $html .= '<div style="border-top:1px solid #e2e8f0;padding-top:1.2rem;">';
+                            $html .= '<h3 style="margin:0 0 6px;"><a href="/blog/' . $e((string)$p['slug']) . '" style="text-decoration:none;">' . $e((string)$p['title']) . '</a></h3>';
+                            if ($date !== '') {
+                                $html .= '<div style="color:#64748b;font-size:0.88rem;margin-bottom:14px;">' . $date . '</div>';
+                            }
+                            if (!empty($p['cover'])) {
+                                $html .= '<img src="' . $e((string)$p['cover']) . '" alt="' . $e((string)$p['title']) . '" style="max-width:100%;height:auto;border-radius:8px;margin-bottom:16px;display:block;">';
+                            }
+                            $html .= '<div class="blog-full-content">' . (string)($p['content'] ?? '') . '</div>';
+                            $html .= '</div>';
+                        } else {
+                            $html .= '<div style="display:flex;flex-direction:column;gap:16px;">';
+                            foreach ($posts as $p) {
+                                $date = !empty($p['published_at']) ? date('d.m.Y', strtotime((string)$p['published_at'])) : '';
+                                $html .= '<div style="display:flex;gap:16px;align-items:flex-start;padding-bottom:16px;border-bottom:1px solid #e2e8f0;">';
+                                if (!empty($p['cover'])) {
+                                    $html .= '<a href="/blog/' . $e((string)$p['slug']) . '" style="flex-shrink:0;">';
+                                    $html .= '<img src="' . $e((string)$p['cover']) . '" alt="' . $e((string)$p['title']) . '" style="width:116px;height:78px;object-fit:cover;border-radius:8px;display:block;border:1px solid #e2e8f0;">';
+                                    $html .= '</a>';
+                                }
+                                $html .= '<div style="min-width:0;flex:1;">';
+                                $html .= '<a href="/blog/' . $e((string)$p['slug']) . '" style="font-size:1.08rem;font-weight:600;text-decoration:none;">' . $e((string)$p['title']) . '</a>';
+                                if ($date !== '') {
+                                    $html .= '<div style="color:#64748b;font-size:0.84rem;margin:4px 0;">' . $date . '</div>';
+                                }
+                                if (!empty($p['excerpt'])) {
+                                    $html .= '<p style="margin:6px 0 0;color:#334155;font-size:0.95rem;">' . $e((string)$p['excerpt']) . '</p>';
+                                }
+                                $html .= '</div></div>';
+                            }
+                            $html .= '</div>';
+                        }
+                        $html .= '</section>';
                         $event->extraHtml .= $html;
                     }
                 } catch (\Throwable) {
                 }
             }
-
             // 2. Свежие файлы
             if ($slug === 'files' && \App\Services\ModuleManager::active('files')) {
                 try {
