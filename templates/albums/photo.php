@@ -1,8 +1,9 @@
 <?php
 /**
- * Шаблон просмотра отдельной фотографии с лайтбоксом 1:1
+ * Шаблон просмотра отдельной фотографии или видео
  * Файл: templates/albums/photo.php
  */
+$isVideo = (bool)preg_match('/\.(mp4|webm)$/i', (string)$photo['file_path']);
 ?>
 <article>
     <nav aria-label="Хлебные крошки" style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px;">
@@ -16,12 +17,20 @@
     <h1><?= $e($photo['title']) ?></h1>
 
     <div style="margin:18px 0;text-align:center;background:#f8fafc;padding:14px;border-radius:10px;border:1px solid var(--border);position:relative;">
-        <img id="u38PhotoMain" src="<?= $e($photo['file_path']) ?>" alt="<?= $e($photo['title']) ?>"
-             title="Нажмите, чтобы увеличить в полный размер"
-             style="max-width:100%;height:auto;border-radius:6px;display:inline-block;cursor:zoom-in;">
-        <div style="margin-top:8px;font-size:0.8rem;color:var(--muted);">
-            🔍 Нажмите на изображение для просмотра в полном размере
-        </div>
+        <?php if ($isVideo): ?>
+            <video controls preload="metadata" playsinline
+                   style="width:100%;max-height:600px;border-radius:6px;background:#000;display:block;">
+                <source src="<?= $e($photo['file_path']) ?>" type="video/<?= strtolower(pathinfo((string)$photo['file_path'], PATHINFO_EXTENSION)) ?>">
+                Ваш браузер не поддерживает воспроизведение видео.
+            </video>
+        <?php else: ?>
+            <img id="u38PhotoMain" src="<?= $e($photo['file_path']) ?>" alt="<?= $e($photo['title']) ?>"
+                 title="Нажмите, чтобы увеличить в полный размер"
+                 style="max-width:100%;height:auto;border-radius:6px;display:inline-block;cursor:zoom-in;">
+            <div style="margin-top:8px;font-size:0.8rem;color:var(--muted);">
+                🔍 Нажмите на изображение для просмотра в полном размере
+            </div>
+        <?php endif; ?>
     </div>
 
     <?php if (!empty($photo['description'])): ?>
@@ -54,6 +63,7 @@
     </div>
 </article>
 
+<?php if (!$isVideo): ?>
 <!-- Лайтбокс для просмотра оригинала 1:1 -->
 <div id="u38Lightbox" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.9);z-index:9999;overflow:auto;padding:24px;text-align:center;cursor:zoom-out;">
     <button type="button" id="u38LightboxClose" aria-label="Закрыть"
@@ -77,6 +87,7 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && lb.style.display !== 'none') closeLb(); });
 })();
 </script>
+<?php endif; ?>
 
 <?php
 $commentsPartial = dirname(__DIR__) . '/partials/comments.php';

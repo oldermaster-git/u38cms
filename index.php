@@ -17,7 +17,7 @@ spl_autoload_register(static function (string $class): void {
 $config = require ROOT_DIR . '/config/config.php';
 $container = new \App\Core\Container();
 $registerServices = require ROOT_DIR . '/config/services.php';
-$registerServices($container, $config, ROOT_DIR);
+$registerServices($container, $config, ROOT_DIR . '/config/config.php');
 
 $app = new \App\Core\App($container, $config, ROOT_DIR);
 $app->run();

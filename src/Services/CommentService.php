@@ -122,6 +122,11 @@ class CommentService
      *
      * @return array<int, array<string, mixed>>
      */
+    /**
+     * Возвращает последние одобренные комментарии (по конкретному разделу или по всему сайту)
+     *
+     * @return array<int, array<string, mixed>>
+     */
     public function getLatestApproved(?string $entityType = null, int $limit = 5): array
     {
         $limit = max(1, min(30, $limit));
@@ -137,12 +142,16 @@ class CommentService
             "SELECT c.id, c.entity_type, c.entity_id, c.author_name, c.content, c.created_at,
                     bp.title AS blog_title, bp.slug AS blog_slug, bc.slug AS blog_cat_slug,
                     ra.title AS ref_title, ra.slug AS ref_slug,
-                    pg.title AS page_title, pg.slug AS page_slug
+                    pg.title AS page_title, pg.slug AS page_slug,
+                    ap.title AS photo_title, ap.slug AS photo_slug,
+                    fl.title AS file_title, fl.slug AS file_slug
              FROM {comments} c
              LEFT JOIN {blog_posts} bp ON c.entity_type = 'blog' AND bp.id = c.entity_id AND bp.is_active = 1
              LEFT JOIN {blog_categories} bc ON bc.id = bp.category_id
              LEFT JOIN {reference_articles} ra ON c.entity_type = 'reference' AND ra.id = c.entity_id AND ra.is_active = 1
              LEFT JOIN {pages} pg ON c.entity_type = 'page' AND pg.id = c.entity_id AND pg.is_active = 1
+             LEFT JOIN {album_photos} ap ON c.entity_type = 'photo' AND ap.id = c.entity_id AND ap.is_active = 1
+             LEFT JOIN {files} fl ON c.entity_type = 'file' AND fl.id = c.entity_id AND fl.is_active = 1
              WHERE {$where}
              ORDER BY c.created_at DESC
              LIMIT {$limit}",
@@ -155,6 +164,8 @@ class CommentService
                 'blog'      => [$row['blog_title'], !empty($row['blog_slug']) ? '/blog/' . $row['blog_cat_slug'] . '/' . $row['blog_slug'] : null],
                 'reference' => [$row['ref_title'], !empty($row['ref_slug']) ? '/reference/' . $row['ref_slug'] . '.html' : null],
                 'page'      => [$row['page_title'], !empty($row['page_slug']) ? ($row['page_slug'] === 'home' ? '/' : '/' . $row['page_slug']) : null],
+                'photo'     => [$row['photo_title'], !empty($row['photo_slug']) ? '/photos/' . (int)$row['entity_id'] . '-' . $row['photo_slug'] : null],
+                'file'      => [$row['file_title'], !empty($row['file_slug']) ? '/down/item/' . (int)$row['entity_id'] . '-' . $row['file_slug'] : null],
                 default     => [null, null],
             };
 
@@ -175,7 +186,8 @@ class CommentService
 
         return $result;
     }
-    private function detectSpam(string $content, string $authorName, string $authorEmail, string $ip = ''): bool
+
+  private function detectSpam(string $content, string $authorName, string $authorEmail, string $ip = ''): bool
     {
         $configFile = dirname(__DIR__, 2) . '/config/config.php';
         $antispam = [];

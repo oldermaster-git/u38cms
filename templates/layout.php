@@ -56,7 +56,8 @@ $hasSidebar        = ($sidebarHtml !== '') || !empty($sidebarMenu);
         header nav a { color: var(--text); text-decoration: none; font-weight: 500; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; }
         header nav a:hover, .nav-item.is-active > a { color: var(--accent); }
         .submenu { display: none; position: absolute; top: 100%; left: 0; min-width: 190px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 25px rgba(15,23,42,0.08); padding: 6px 0; z-index: 50; }
-        .nav-item:hover > .submenu { display: block; }
+        .nav-item:hover > .submenu,
+        .nav-item.is-open > .submenu { display: block; }
         .submenu a { display: block; padding: 7px 14px; font-weight: 400; white-space: nowrap; }
         .submenu a:hover { background: var(--bg); }
         .sidebar-nav, .sidebar-subnav { list-style: none; margin: 0; padding: 0; }
@@ -334,6 +335,34 @@ document.addEventListener('toggle', function (e) {
         });
     }
 }, true);
+</script>
+<script id="u38-touch-submenu">
+(function() {
+    document.addEventListener('click', function (e) {
+        const parentLink = e.target.closest('.nav-item > a');
+        const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.innerWidth <= 900;
+
+        if (parentLink && isTouch) {
+            const navItem = parentLink.parentElement;
+            const submenu = navItem ? navItem.querySelector('.submenu') : null;
+            if (submenu && !navItem.classList.contains('is-open')) {
+                e.preventDefault();
+                e.stopPropagation();
+                document.querySelectorAll('.nav-item.is-open').forEach(function (el) {
+                    if (el !== navItem) el.classList.remove('is-open');
+                });
+                navItem.classList.add('is-open');
+                return;
+            }
+        }
+
+        if (!e.target.closest('.nav-item')) {
+            document.querySelectorAll('.nav-item.is-open').forEach(function (el) {
+                el.classList.remove('is-open');
+            });
+        }
+    }, true);
+})();
 </script>
 </body>
 </html>

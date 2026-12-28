@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Контроллер управления фотоальбомами и пакетной загрузкой фотографий
+ * Контроллер управления фотоальбомами и пакетной загрузкой фотографий и видео
  * Файл: src/Modules/Admin/AdminAlbumsController.php
  */
 
@@ -21,6 +21,8 @@ final class AdminAlbumsController
         'image/png'  => 'png',
         'image/gif'  => 'gif',
         'image/webp' => 'webp',
+        'video/mp4'  => 'mp4',
+        'video/webm' => 'webm',
     ];
 
     public function __construct(
@@ -183,18 +185,25 @@ final class AdminAlbumsController
                 continue;
             }
 
-            $opt = $this->optimizer->process($targetDir, $fileName, $mime, $dateSubDir);
-            $size = @getimagesize($destPath);
-            $w = is_array($size) ? (int)($size[0] ?? 0) : 0;
-            $h = is_array($size) ? (int)($size[1] ?? 0) : 0;
+            if (str_starts_with($mime, 'video/')) {
+                $fileUrl = '/uploads/' . $dateSubDir . '/' . $fileName;
+                $w = 0;
+                $h = 0;
+            } else {
+                $opt = $this->optimizer->process($targetDir, $fileName, $mime, $dateSubDir);
+                $fileUrl = $opt['url'];
+                $size = @getimagesize($destPath);
+                $w = is_array($size) ? (int)($size[0] ?? 0) : 0;
+                $h = is_array($size) ? (int)($size[1] ?? 0) : 0;
+            }
 
             $origTitle = pathinfo((string)$_FILES['photos']['name'][$i], PATHINFO_FILENAME);
-            $title = trim($origTitle) !== '' ? $origTitle : ('Фото ' . ($i + 1));
+            $title = trim($origTitle) !== '' ? $origTitle : ('Файл ' . ($i + 1));
             $slug = $this->slugify($title);
             $this->db->execute(
                 'INSERT INTO {album_photos} (`album_id`, `slug`, `title`, `description`, `file_path`, `width`, `height`, `sort_order`, `is_active`)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)',
-                [$albumId, $slug, $title, '', $opt['url'], $w, $h, 50]
+                [$albumId, $slug, $title, '', $fileUrl, $w, $h, 50]
             );
         }
 
@@ -240,18 +249,24 @@ final class AdminAlbumsController
                     $destPath = $targetDir . '/' . $fileName;
 
                     if (move_uploaded_file($tmp, $destPath)) {
-                        $opt = $this->optimizer->process($targetDir, $fileName, $mime, $dateSubDir);
-                        $size = @getimagesize($destPath);
-                        $w = is_array($size) ? (int)($size[0] ?? 0) : 0;
-                        $h = is_array($size) ? (int)($size[1] ?? 0) : 0;
-
+                        if (str_starts_with($mime, 'video/')) {
+                            $fileUrl = '/uploads/' . $dateSubDir . '/' . $fileName;
+                            $w = 0;
+                            $h = 0;
+                        } else {
+                            $opt = $this->optimizer->process($targetDir, $fileName, $mime, $dateSubDir);
+                            $fileUrl = $opt['url'];
+                            $size = @getimagesize($destPath);
+                            $w = is_array($size) ? (int)($size[0] ?? 0) : 0;
+                            $h = is_array($size) ? (int)($size[1] ?? 0) : 0;
+                        }
                         if (!empty($existing['file_path']) && is_file($this->rootDir . $existing['file_path'])) {
                             @unlink($this->rootDir . $existing['file_path']);
                         }
 
                         $this->db->execute(
                             'UPDATE {album_photos} SET `file_path`=?, `width`=?, `height`=? WHERE `id`=? AND `album_id`=?',
-                            [$opt['url'], $w, $h, $id, $albumId]
+                            [$fileUrl, $w, $h, $id, $albumId]
                         );
                     }
                 }
@@ -318,3 +333,4 @@ final class AdminAlbumsController
         return trim($str, '-') ?: 'photo';
     }
 }
+

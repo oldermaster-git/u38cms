@@ -29,11 +29,23 @@ final class AdminBlocksController
             'shortcode'  => '[latest_comments:reference:5]',
             'visibility' => 'home,ref_index',
         ],
+        'comments_albums' => [
+            'label'      => 'Последние комментарии фотоальбомов',
+            'heading'    => 'Последние комментарии фотоальбомов',
+            'shortcode'  => '[latest_comments:photo:5]',
+            'visibility' => 'home,albums_all',
+        ],
+        'comments_files' => [
+            'label'      => 'Последние комментарии файлов',
+            'heading'    => 'Последние комментарии файлов',
+            'shortcode'  => '[latest_comments:file:5]',
+            'visibility' => 'home,files_all',
+        ],
         'comments_all' => [
             'label'      => 'Последние комментарии (все разделы)',
             'heading'    => 'Последние комментарии',
             'shortcode'  => '[latest_comments:all:5]',
-            'visibility' => 'home,blog_index,ref_index',
+            'visibility' => 'home,blog_index,ref_index,albums_all,files_all',
         ],
     ];
 
