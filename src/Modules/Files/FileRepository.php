@@ -112,4 +112,9 @@ final class FileRepository
 
         return round($val, $pow >= 2 ? 2 : 1) . ' ' . $units[$pow];
     }
+
+    public function getLatest(int $limit = 5): array
+    {
+        return $this->getFiles(null, $limit);
+    }
 }

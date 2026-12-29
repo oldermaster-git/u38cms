@@ -118,6 +118,8 @@ final class UpdateService
                 $entry === 'APP-META.xml' ||
                 str_starts_with($entry, 'scripts/') ||
                 $entry === 'public/install.php' ||
+                str_starts_with($entry, 'templates/themes/') ||
+                str_starts_with($entry, 'templates/custom/') ||
                 str_starts_with($entry, 'uploads/') ||
                 str_starts_with($entry, 'storage/') ||
                 str_starts_with($entry, 'install/')

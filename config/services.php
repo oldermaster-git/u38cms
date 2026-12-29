@@ -209,95 +209,45 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
             return;
         }
 
+        $widgetRepos = [
+            'blog'      => BlogRepository::class,
+            'files'     => \App\Modules\Files\FileRepository::class,
+            'reference' => ReferenceRepository::class,
+            'albums'    => AlbumRepository::class,
+        ];
+
         foreach ($widgets as $w) {
             $slug  = (string) ($w['slug'] ?? '');
             $title = (string) ($w['title'] ?? '');
             $limit = max(1, (int) ($w['items_limit'] ?? 5));
 
-            // 1. Последние новости (Блог)
-            if ($slug === 'blog' && \App\Services\ModuleManager::active('blog')) {
-                try {
-                    $posts = $db->fetchAll(
-                        'SELECT `title`, `slug`, `excerpt`, `content`, `cover`, `published_at` FROM {blog_posts} WHERE `is_active` = 1 AND `published_at` <= NOW() ORDER BY `published_at` DESC LIMIT ' . $limit
-                    );
-                    if (!empty($posts)) {
-                        $html = '<section class="home-widget home-widget-blog" style="margin-top:2rem;">';
-                        if ($title !== '') {
-                            $html .= '<h2>' . $e($title) . '</h2>';
-                        }
-
-if ($limit === 1) {
-                            $p = $posts[0];
-                            $date = !empty($p['published_at']) ? date('d.m.Y', strtotime((string)$p['published_at'])) : '';
-                            $contentHtml = (string)($p['content'] ?? '');
-                            $html .= '<div style="border-top:1px solid #e2e8f0;padding-top:1.2rem;">';
-                            if (!empty($p['cover']) && !str_contains($contentHtml, (string)$p['cover'])) {
-                                $html .= '<img src="' . $e((string)$p['cover']) . '" alt="' . $e((string)$p['title']) . '" style="width:100%;max-height:480px;object-fit:cover;border-radius:10px;margin-bottom:16px;display:block;">';
-                            }
-                            $html .= '<h3 style="margin:0 0 6px;"><a href="/blog/' . $e((string)$p['slug']) . '" style="text-decoration:none;">' . $e((string)$p['title']) . '</a></h3>';
-                            if ($date !== '') {
-                                $html .= '<div style="color:#64748b;font-size:0.88rem;margin-bottom:14px;">' . $date . '</div>';
-                            }
-                            $html .= '<div class="blog-full-content">' . $contentHtml . '</div>';
-                            $html .= '</div>';
-                        }
-                        $html .= '</section>';
-                        $event->extraHtml .= $html;
-                    }
-                } catch (\Throwable) {
-                }
-            }
-            // 2. Свежие файлы
-            if ($slug === 'files' && \App\Services\ModuleManager::active('files')) {
-                try {
-                    $files = $db->fetchAll(
-                        'SELECT `title`, `slug`, `created_at` FROM {files} WHERE `is_active` = 1 ORDER BY `created_at` DESC, `id` DESC LIMIT ' . $limit
-                    );
-                    if (!empty($files)) {
-                        $html = '<section class="home-widget home-widget-files" style="margin-top:2rem;">';
-                        $html .= '<h2>' . $e($title) . '</h2><ul style="list-style:none;padding:0;margin:0;">';
-                        foreach ($files as $f) {
-                            $date = !empty($f['created_at']) ? date('d.m.Y', strtotime((string)$f['created_at'])) : '';
-                            $html .= '<li style="padding:8px 0;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:12px;">';
-                            $html .= '<a href="/files/' . $e((string)$f['slug']) . '">' . $e((string)$f['title']) . '</a>';
-                            if ($date !== '') {
-                                $html .= '<span style="color:#64748b;font-size:0.88rem;white-space:nowrap;">' . $date . '</span>';
-                            }
-                            $html .= '</li>';
-                        }
-                        $html .= '</ul></section>';
-                        $event->extraHtml .= $html;
-                    }
-                } catch (\Throwable) {
-                }
+            if (!isset($widgetRepos[$slug]) || !\App\Services\ModuleManager::active($slug)) {
+                continue;
             }
 
-            // 3. Статьи (родной шаблон)
-            if ($slug === 'reference' && \App\Services\ModuleManager::active('reference') && class_exists(ReferenceRepository::class)) {
-                try {
-                    $articles = $container->get(ReferenceRepository::class)->getLatestArticles($limit);
-                    if (!empty($articles)) {
-                        $event->extraHtml .= $view->render('reference/home_widget', [
-                            'articles' => $articles,
-                            'title'    => $title,
-                        ], null);
-                    }
-                } catch (\Throwable) {
-                }
+            $repoClass = $widgetRepos[$slug];
+            if (!class_exists($repoClass)) {
+                continue;
             }
 
-            // 4. Фотоальбомы (родной шаблон)
-            if ($slug === 'albums' && \App\Services\ModuleManager::active('albums') && class_exists(AlbumRepository::class)) {
-                try {
-                    $photos = $container->get(AlbumRepository::class)->getLatestPhotos($limit);
-                    if (!empty($photos)) {
-                        $event->extraHtml .= $view->render('albums/home_widget', [
-                            'photos' => $photos,
-                            'title'  => $title,
-                        ], null);
-                    }
-                } catch (\Throwable) {
+            try {
+                $repo = $container->get($repoClass);
+                if (!method_exists($repo, 'getLatest')) {
+                    continue;
                 }
+                $items = $repo->getLatest($limit);
+                if (!empty($items)) {
+                    $event->extraHtml .= $view->render($slug . '/home_widget', [
+                        'items'    => $items,
+                        'posts'    => $items,
+                        'files'    => $items,
+                        'articles' => $items,
+                        'photos'   => $items,
+                        'title'    => $title,
+                        'limit'    => $limit,
+                    ], null);
+                }
+            } catch (\Throwable) {
             }
         }
     });

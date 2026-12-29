@@ -90,6 +90,9 @@ final class AdminSettingsController
         )));
 
         $updated = $this->config;
+        $themeRaw = preg_replace('/[^a-zA-Z0-9_-]/', '', trim((string) ($_POST['theme'] ?? '')));
+        $updated['theme'] = $themeRaw;
+
         $updated['site_name']        = $siteName;
         $updated['site_description'] = $siteDesc;
         $updated['schema_org_type']  = $schemaOrgType;

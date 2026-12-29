@@ -23,6 +23,60 @@
     <form method="post" action="/admin/settings">
         <input type="hidden" name="csrf" value="<?= $e($csrf) ?>">
 
+
+        <?php $maint = $config['maintenance'] ?? []; ?>
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;">
+        <h2 style="margin: 0 0 12px; font-size: 1.15rem;">Режим обслуживания (заглушка)</h2>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 18px;">
+            <label style="display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin-bottom: 12px;">
+                <input type="checkbox" name="maintenance_enabled" value="1" <?= !empty($maint['enabled']) ? 'checked' : '' ?>>
+                <span>Закрыть сайт на технические работы (для гостей)</span>
+            </label>
+
+            <div class="field" style="margin-bottom: 10px;">
+                <label>Текст сообщения на странице-заглушке</label>
+                <textarea name="maintenance_message" rows="3" placeholder="На сайте проводятся плановые работы по модернизации. Скоро мы вернёмся."><?= $e($maint['message'] ?? 'На сайте проводятся плановые работы по модернизации и обновлению разделов. Скоро мы вернёмся в обычном режиме.') ?></textarea>
+            </div>
+
+            <div class="field" style="margin-bottom: 0;">
+                <label>Секретный ключ для просмотра без входа в админку</label>
+                <input type="text" name="maintenance_key" value="<?= $e($maint['key'] ?? '') ?>" placeholder="Например: dev2026">
+                <div style="font-size: 0.8rem; color: var(--muted); margin-top: 4px;">
+                    Авторизованные администраторы видят сайт всегда. Чтобы дать доступ по ссылке без пароля, откройте: <code>/?preview=ваш_ключ</code>
+                </div>
+            </div>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 22px 0;">
+
+        <?php
+        $themesRoot = dirname(__DIR__) . '/themes';
+        $availableThemes = [];
+        if (is_dir($themesRoot)) {
+            foreach (scandir($themesRoot) ?: [] as $dirName) {
+                if ($dirName === '.' || $dirName === '..') continue;
+                if (is_dir($themesRoot . '/' . $dirName)) {
+                    $availableThemes[] = $dirName;
+                }
+            }
+            sort($availableThemes);
+        }
+        $activeTheme = (string)($config['theme'] ?? '');
+        ?>
+        <div class="field">
+            <label>Тема оформления (из папки <code>templates/themes/</code>)</label>
+            <select name="theme" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <option value="" <?= $activeTheme === '' ? 'selected' : '' ?>>Стандартная (базовые шаблоны u38 CMS)</option>
+                <?php foreach ($availableThemes as $th): ?>
+                    <option value="<?= $e($th) ?>" <?= $activeTheme === $th ? 'selected' : '' ?>><?= $e($th) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <div style="font-size: 0.82rem; color: var(--muted); margin-top: 4px;">
+                Создайте подпапку в <code>templates/themes/имя_темы/</code> и скопируйте туда только те шаблоны (например, <code>layout.php</code>), которые хотите изменить. При обновлении CMS темы не затираются.
+            </div>
+        </div>
+
         <div class="field">
             <label>Название сайта</label>
             <input type="text" name="site_name" value="<?= $e($config['site_name'] ?? 'u38 CMS') ?>" required>
@@ -184,30 +238,6 @@
                 <div class="field" style="margin-bottom: 0;">
                     <label>ID пользователя или чата MAX</label>
                     <input type="text" name="notify_max_chat_id" value="<?= $e($notif['max_chat_id'] ?? '') ?>" placeholder="Например: 123456789">
-                </div>
-            </div>
-        </div>
-
-        <?php $maint = $config['maintenance'] ?? []; ?>
-        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;">
-        <h2 style="margin: 0 0 12px; font-size: 1.15rem;">Режим обслуживания (заглушка)</h2>
-
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 18px;">
-            <label style="display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin-bottom: 12px;">
-                <input type="checkbox" name="maintenance_enabled" value="1" <?= !empty($maint['enabled']) ? 'checked' : '' ?>>
-                <span>Закрыть сайт на технические работы (для гостей)</span>
-            </label>
-
-            <div class="field" style="margin-bottom: 10px;">
-                <label>Текст сообщения на странице-заглушке</label>
-                <textarea name="maintenance_message" rows="3" placeholder="На сайте проводятся плановые работы по модернизации. Скоро мы вернёмся."><?= $e($maint['message'] ?? 'На сайте проводятся плановые работы по модернизации и обновлению разделов. Скоро мы вернёмся в обычном режиме.') ?></textarea>
-            </div>
-
-            <div class="field" style="margin-bottom: 0;">
-                <label>Секретный ключ для просмотра без входа в админку</label>
-                <input type="text" name="maintenance_key" value="<?= $e($maint['key'] ?? '') ?>" placeholder="Например: dev2026">
-                <div style="font-size: 0.8rem; color: var(--muted); margin-top: 4px;">
-                    Авторизованные администраторы видят сайт всегда. Чтобы дать доступ по ссылке без пароля, откройте: <code>/?preview=ваш_ключ</code>
                 </div>
             </div>
         </div>

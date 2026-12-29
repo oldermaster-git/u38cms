@@ -138,4 +138,9 @@ final class ReferenceRepository
     {
         $this->db->execute('UPDATE {reference_articles} SET `views` = `views` + 1 WHERE `id` = ?', [$id]);
     }
+
+    public function getLatest(int $limit = 5): array
+    {
+        return $this->getLatestArticles($limit);
+    }
 }

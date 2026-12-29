@@ -153,4 +153,20 @@ final class BlogRepository
     {
         $this->db->execute('DELETE FROM {blog_posts} WHERE id = ?', [$id]);
     }
+
+    public function getLatest(int $limit = 5): array
+    {
+        $limit = max(1, min(100, $limit));
+        return array_map(
+            Post::fromRow(...),
+            $this->db->fetchAll(
+                "SELECT p.*, c.slug AS category_slug, c.title AS category_title
+                 FROM {blog_posts} p
+                 LEFT JOIN {blog_categories} c ON c.id = p.category_id
+                 WHERE p.is_active = 1 AND p.published_at <= NOW()
+                 ORDER BY p.published_at DESC, p.id DESC
+                 LIMIT {$limit}"
+            )
+        );
+    }
 }

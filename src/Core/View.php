@@ -42,7 +42,22 @@ final class View
 
     private function renderFile(string $template, array $data): string
     {
-        $file = $this->basePath . '/' . ltrim($template, '/') . '.php';
+        $relTpl = ltrim($template, '/') . '.php';
+        $theme = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($this->globals['theme'] ?? ''));
+        $themeFile  = ($theme !== '') ? $this->basePath . '/themes/' . $theme . '/' . $relTpl : '';
+        $customFile = $this->basePath . '/custom/' . $relTpl;
+
+        if (!str_starts_with($relTpl, 'admin/') && !str_starts_with($relTpl, 'themes/') && !str_starts_with($relTpl, 'custom/')) {
+            if ($themeFile !== '' && is_file($themeFile)) {
+                $file = $themeFile;
+            } elseif (is_file($customFile)) {
+                $file = $customFile;
+            } else {
+                $file = $this->basePath . '/' . $relTpl;
+            }
+        } else {
+            $file = $this->basePath . '/' . $relTpl;
+        }
         if (!is_file($file)) {
             throw new RuntimeException("Шаблон не найден: {$file}");
         }

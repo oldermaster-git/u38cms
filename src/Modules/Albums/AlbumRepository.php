@@ -103,4 +103,9 @@ final class AlbumRepository
              LIMIT {$limit}"
         );
     }
+
+    public function getLatest(int $limit = 4): array
+    {
+        return $this->getLatestPhotos($limit);
+    }
 }
