@@ -116,6 +116,7 @@ $cmsVer = is_file($vFile) ? (string)(require $vFile) : '';
                         <a href="/admin/media">Медиаменеджер</a>
                         <a href="/admin/modules" style="font-weight:600;color:var(--accent);">🧩 Модули и обновления</a>
                         <div style="border-top:1px solid var(--border);margin:5px 0;"></div>
+                        <a href="/admin/themes">Темы оформления</a>
                         <a href="/admin/settings">Настройки сайта</a>
                         <a href="/admin/migrations">Миграции БД</a>
                                                 <a href="/admin/redirects">Редиректы 301/302</a>

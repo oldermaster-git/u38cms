@@ -382,6 +382,15 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
         $c->get(View::class),
         $c->get(Auth::class)
     ));
+        $container->set(\App\Services\ThemeService::class, fn() => new \App\Services\ThemeService(ROOT_DIR));
+    $container->set(\App\Modules\Admin\AdminThemesController::class, fn(Container $c) => new \App\Modules\Admin\AdminThemesController(
+        $c->get(Auth::class),
+        $c->get(View::class),
+        $c->get(Cache::class),
+        $c->get(\App\Services\ThemeService::class),
+        $config,
+        $configPath
+    ));
     $container->set(AdminSettingsController::class, fn(Container $c) => new AdminSettingsController(
         $c->get(Auth::class),
         $c->get(View::class),

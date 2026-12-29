@@ -73,7 +73,7 @@
                 <?php endforeach; ?>
             </select>
             <div style="font-size: 0.82rem; color: var(--muted); margin-top: 4px;">
-                Создайте подпапку в <code>templates/themes/имя_темы/</code> и скопируйте туда только те шаблоны (например, <code>layout.php</code>), которые хотите изменить. При обновлении CMS темы не затираются.
+                Управлять темами и редактировать их шаблоны можно в разделе <a href="/admin/themes">Темы оформления</a>. Или создайте подпапку в <code>templates/themes/имя_темы/</code> и скопируйте туда только те шаблоны (например, <code>layout.php</code>), которые хотите изменить. При обновлении CMS темы не затираются.
             </div>
         </div>
 

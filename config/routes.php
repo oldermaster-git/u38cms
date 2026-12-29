@@ -127,6 +127,12 @@ return static function (Router $router): void {
     $router->post('/admin/backups/restore', [AdminBackupController::class, 'restore']);
     $router->post('/admin/backups/delete', [AdminBackupController::class, 'delete']);
 
+    $router->get('/admin/themes', [\App\Modules\Admin\AdminThemesController::class, 'index']);
+    $router->post('/admin/themes/create', [\App\Modules\Admin\AdminThemesController::class, 'create']);
+    $router->post('/admin/themes/activate', [\App\Modules\Admin\AdminThemesController::class, 'activate']);
+    $router->post('/admin/themes/override', [\App\Modules\Admin\AdminThemesController::class, 'override']);
+    $router->post('/admin/themes/save', [\App\Modules\Admin\AdminThemesController::class, 'save']);
+
     $router->get('/admin/settings', [AdminSettingsController::class, 'index']);
     $router->post('/admin/settings', [AdminSettingsController::class, 'save']);
     $router->post('/admin/settings/test-notify', [AdminSettingsController::class, 'testNotify']);
