@@ -226,39 +226,19 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
                             $html .= '<h2>' . $e($title) . '</h2>';
                         }
 
-                        if ($limit === 1) {
+if ($limit === 1) {
                             $p = $posts[0];
                             $date = !empty($p['published_at']) ? date('d.m.Y', strtotime((string)$p['published_at'])) : '';
+                            $contentHtml = (string)($p['content'] ?? '');
                             $html .= '<div style="border-top:1px solid #e2e8f0;padding-top:1.2rem;">';
+                            if (!empty($p['cover']) && !str_contains($contentHtml, (string)$p['cover'])) {
+                                $html .= '<img src="' . $e((string)$p['cover']) . '" alt="' . $e((string)$p['title']) . '" style="width:100%;max-height:480px;object-fit:cover;border-radius:10px;margin-bottom:16px;display:block;">';
+                            }
                             $html .= '<h3 style="margin:0 0 6px;"><a href="/blog/' . $e((string)$p['slug']) . '" style="text-decoration:none;">' . $e((string)$p['title']) . '</a></h3>';
                             if ($date !== '') {
                                 $html .= '<div style="color:#64748b;font-size:0.88rem;margin-bottom:14px;">' . $date . '</div>';
                             }
-                            if (!empty($p['cover'])) {
-                                $html .= '<img src="' . $e((string)$p['cover']) . '" alt="' . $e((string)$p['title']) . '" style="max-width:100%;height:auto;border-radius:8px;margin-bottom:16px;display:block;">';
-                            }
-                            $html .= '<div class="blog-full-content">' . (string)($p['content'] ?? '') . '</div>';
-                            $html .= '</div>';
-                        } else {
-                            $html .= '<div style="display:flex;flex-direction:column;gap:16px;">';
-                            foreach ($posts as $p) {
-                                $date = !empty($p['published_at']) ? date('d.m.Y', strtotime((string)$p['published_at'])) : '';
-                                $html .= '<div style="display:flex;gap:16px;align-items:flex-start;padding-bottom:16px;border-bottom:1px solid #e2e8f0;">';
-                                if (!empty($p['cover'])) {
-                                    $html .= '<a href="/blog/' . $e((string)$p['slug']) . '" style="flex-shrink:0;">';
-                                    $html .= '<img src="' . $e((string)$p['cover']) . '" alt="' . $e((string)$p['title']) . '" style="width:130px;height:82px;object-fit:contain;background:#f8fafc;padding:4px;border-radius:8px;display:block;border:1px solid #e2e8f0;">';
-                                    $html .= '</a>';
-                                }
-                                $html .= '<div style="min-width:0;flex:1;">';
-                                $html .= '<a href="/blog/' . $e((string)$p['slug']) . '" style="font-size:1.08rem;font-weight:600;text-decoration:none;">' . $e((string)$p['title']) . '</a>';
-                                if ($date !== '') {
-                                    $html .= '<div style="color:#64748b;font-size:0.84rem;margin:4px 0;">' . $date . '</div>';
-                                }
-                                if (!empty($p['excerpt'])) {
-                                    $html .= '<p style="margin:6px 0 0;color:#334155;font-size:0.95rem;">' . $e((string)$p['excerpt']) . '</p>';
-                                }
-                                $html .= '</div></div>';
-                            }
+                            $html .= '<div class="blog-full-content">' . $contentHtml . '</div>';
                             $html .= '</div>';
                         }
                         $html .= '</section>';
@@ -434,7 +414,7 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
         $c->get(TotpService::class),
         $c->get(AuditService::class),
         $config,
-        $configPath . '/config/config.php'
+        $configPath
     ));
     $container->set(AdminAuditController::class, fn(Container $c) => new AdminAuditController(
         $c->get(Auth::class),
@@ -457,7 +437,7 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
         $c->get(View::class),
         $c->get(Cache::class),
         $config,
-        $configPath . '/config/config.php'
+        $configPath
     ));
         $container->set(UpdateService::class, fn(Container $c) => new UpdateService(
         $c->get(Database::class),

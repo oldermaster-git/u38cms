@@ -131,8 +131,17 @@ final class AdminSettingsController
 
         $exported = "<?php\n\ndeclare(strict_types=1);\n\nreturn " . var_export($updated, true) . ";\n";
 
-        if (file_put_contents($this->configPath, $exported, LOCK_EX) === false) {
-            return $this->renderError('Не удалось записать config/config.php.');
+        $written = @file_put_contents($this->configPath, $exported, LOCK_EX);
+        if ($written === false) {
+            $written = @file_put_contents($this->configPath, $exported);
+        }
+
+        if ($written === false) {
+            return $this->renderError('Не удалось записать config/config.php. Проверьте права на запись (664/666).');
+        }
+
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($this->configPath, true);
         }
 
         $this->cache->clear();
@@ -140,7 +149,6 @@ final class AdminSettingsController
         header('Location: /admin/settings?saved=1');
         exit;
     }
-
     public function clearCache(): never
     {
         $this->requireAuth();
