@@ -72,12 +72,11 @@ final class AdminUploadController
         $slugBase = $this->slugifyFilename($rawBase);
 
         if ($slugBase !== '') {
-            $filename = $slugBase . '.' . $ext;
-            $counter = 2;
-            while (file_exists($targetDir . '/' . $filename)) {
-                $filename = $slugBase . '-' . $counter . '.' . $ext;
-                $counter++;
+            $this->removeExistingVariants($targetDir, $slugBase);
+            if ($targetDir !== $uploadsRoot) {
+                $this->removeExistingVariants($uploadsRoot, $slugBase);
             }
+            $filename = $slugBase . '.' . $ext;
         } else {
             $filename = bin2hex(random_bytes(8)) . '.' . $ext;
         }
@@ -87,18 +86,68 @@ final class AdminUploadController
             $this->jsonError('Ошибка сохранения файла на сервере');
         }
 
-        $result = $this->optimizer->process($targetDir, $filename, $mime, $subDir);
+        $replaceUrl = trim((string)($_POST['replace_url'] ?? ''));
+        if ($replaceUrl !== '') {
+            $this->removeByUrl($uploadsRoot, $replaceUrl, $targetPath);
+        }
+
+        $result = $this->optimizer->process($targetDir, $filename, $mime, $subDir, true);
 
         echo json_encode([
             'ok'        => true,
             'url'       => $result['url'],
-            'thumb_url' => $result['thumb_url'],
+            'thumb_url' => $result['thumb_url'] ?? $result['url'],
             'webp_url'  => $result['webp_url'],
             'width'     => $result['width'] ?? 0,
             'height'    => $result['height'] ?? 0,
-            'name'      => $filename,
+            'name'      => $result['filename'] ?? $filename,
         ], JSON_UNESCAPED_SLASHES);
         exit;
+    }
+
+    private function removeByUrl(string $uploadsRoot, string $url, string $exceptPath): void
+    {
+        $clean = strtok($url, '?#') ?: '';
+        if (!str_starts_with($clean, '/uploads/')) {
+            return;
+        }
+        $rel = substr($clean, strlen('/uploads/'));
+        if ($rel === '' || str_contains($rel, '..')) {
+            return;
+        }
+        $realUploads = realpath($uploadsRoot);
+        $fullOld = $uploadsRoot . '/' . ltrim($rel, '/');
+        $realOld = realpath($fullOld);
+        if ($realUploads === false || $realOld === false || !str_starts_with($realOld, $realUploads . DIRECTORY_SEPARATOR)) {
+            return;
+        }
+        if ($realOld !== realpath($exceptPath) && is_file($realOld)) {
+            @unlink($realOld);
+        }
+        $info = pathinfo($realOld);
+        $dir = $info['dirname'] ?? '';
+        $base = $info['filename'];
+        $ext = $info['extension'] ?? '';
+        if ($dir !== '' && $base !== '' && $ext !== '') {
+            $thumb = $dir . '/' . $base . '-thumb.' . $ext;
+            if (is_file($thumb)) {
+                @unlink($thumb);
+            }
+        }
+    }
+
+    private function removeExistingVariants(string $dir, string $baseName): void
+    {
+        foreach (['jpg', 'jpeg', 'png', 'gif', 'webp'] as $oldExt) {
+            $oldFile = $dir . '/' . $baseName . '.' . $oldExt;
+            $oldThumb = $dir . '/' . $baseName . '-thumb.' . $oldExt;
+            if (is_file($oldFile)) {
+                @unlink($oldFile);
+            }
+            if (is_file($oldThumb)) {
+                @unlink($oldThumb);
+            }
+        }
     }
 
     private function slugifyFilename(string $name): string

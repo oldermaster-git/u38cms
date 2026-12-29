@@ -51,7 +51,7 @@ final class AdminBlogController
         return $this->view->render('admin/blog_post_form', [
             'title'      => 'Новая статья',
             'post'       => null,
-            'categories' => $this->blog->getAllCategories(),
+            'categories' => $this->ensureDefaultCategory(),
             'csrf'       => $this->auth->csrfToken(),
             'error'      => null,
         ], 'admin/layout');
@@ -67,7 +67,7 @@ final class AdminBlogController
             return $this->view->render('admin/blog_post_form', [
                 'title'      => 'Новая статья',
                 'post'       => null,
-                'categories' => $this->blog->getAllCategories(),
+                'categories' => $this->ensureDefaultCategory(),
                 'csrf'       => $this->auth->csrfToken(),
                 'error'      => 'Укажите заголовок статьи',
             ], 'admin/layout');
@@ -89,7 +89,7 @@ final class AdminBlogController
         return $this->view->render('admin/blog_post_form', [
             'title'      => 'Редактирование статьи',
             'post'       => $post,
-            'categories' => $this->blog->getAllCategories(),
+            'categories' => $this->ensureDefaultCategory(),
             'csrf'       => $this->auth->csrfToken(),
             'error'      => null,
         ], 'admin/layout');
@@ -122,7 +122,7 @@ final class AdminBlogController
         $this->requireAuth();
         return $this->view->render('admin/blog_categories', [
             'title'      => 'Категории блога',
-            'categories' => $this->blog->getAllCategories(),
+            'categories' => $this->ensureDefaultCategory(),
             'editCat'    => null,
             'csrf'       => $this->auth->csrfToken(),
         ], 'admin/layout');
@@ -138,7 +138,7 @@ final class AdminBlogController
 
         return $this->view->render('admin/blog_categories', [
             'title'      => 'Редактирование категории',
-            'categories' => $this->blog->getAllCategories(),
+            'categories' => $this->ensureDefaultCategory(),
             'editCat'    => $editCat,
             'csrf'       => $this->auth->csrfToken(),
         ], 'admin/layout');
@@ -179,6 +179,21 @@ final class AdminBlogController
         $this->redirect('/admin/blog/categories');
     }
 
+    private function ensureDefaultCategory(): array
+    {
+        $cats = $this->blog->getAllCategories();
+        if (empty($cats)) {
+            $this->blog->createCategory([
+                'title'       => 'Общее',
+                'slug'        => 'general',
+                'description' => 'Общие публикации',
+                'sort_order'  => 10,
+            ]);
+            $cats = $this->blog->getAllCategories();
+        }
+        return $cats;
+    }
+
     private function extractPostData(): array
     {
         $title   = mb_substr(trim((string) ($_POST['title'] ?? '')), 0, 250);
@@ -189,7 +204,7 @@ final class AdminBlogController
         $pubAt  = $pubRaw !== '' ? str_replace('T', ' ', $pubRaw) . ':00' : date('Y-m-d H:i:s');
 
         return [
-            'category_id'  => (int) ($_POST['category_id'] ?? 0),
+            'category_id'  => ((int) ($_POST['category_id'] ?? 0)) ?: ($this->ensureDefaultCategory()[0]->id ?? 0),
             'title'        => $title,
             'slug'         => $slug,
             'description'  => mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 250),

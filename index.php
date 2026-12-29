@@ -14,6 +14,11 @@ spl_autoload_register(static function (string $class): void {
     }
 });
 
+if (!is_file(ROOT_DIR . '/config/config.php')) {
+    header('Location: /install.php');
+    exit;
+}
+
 $config = require ROOT_DIR . '/config/config.php';
 $container = new \App\Core\Container();
 $registerServices = require ROOT_DIR . '/config/services.php';

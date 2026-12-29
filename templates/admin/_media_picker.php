@@ -15,6 +15,8 @@
       <button type="button" class="btn" id="u38-mm-upload-btn" style="padding:7px 14px;">Загрузить и вставить</button>
     </div>
 
+    <div id="u38-mm-replace-bar" style="display:none;padding:8px 18px;background:#eff6ff;border-bottom:1px solid #bfdbfe;font-size:0.84rem;color:#1e40af;justify-content:space-between;align-items:center;"><span>♻ При загрузке нового файла будет удалён старый: <strong id="u38-mm-replace-name"></strong></span><button type="button" id="u38-mm-replace-cancel" style="border:none;background:none;color:#1e40af;text-decoration:underline;cursor:pointer;font-size:0.82rem;">Не удалять старый</button></div>
+
     <!-- Параметры размещения в тексте -->
     <div id="u38-mm-opts" style="padding:10px 18px;background:#fffbeb;border-bottom:1px solid #fde68a;display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:0.88rem;">
       <label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:600;color:#0f172a;">
@@ -60,7 +62,9 @@ window.u38OpenMediaPicker = (() => {
         alignSel = document.getElementById("u38-mm-align"),
         thumbChk = document.getElementById("u38-mm-thumb");
 
-  let all = [], filtered = [], shown = 0, curFolder = "__all__", cb = null;
+  let all = [], filtered = [], shown = 0, curFolder = "__all__", cb = null, replaceUrl = "";
+  const repBar = document.getElementById("u38-mm-replace-bar"), repName = document.getElementById("u38-mm-replace-name"), repCancel = document.getElementById("u38-mm-replace-cancel");
+  if (repCancel) repCancel.onclick = () => { replaceUrl = ""; if (repBar) repBar.style.display = "none"; };
   const PAGE = 20;
 
   function getOpts() {
@@ -155,6 +159,7 @@ window.u38OpenMediaPicker = (() => {
     fd.append("image", f.files[0]);
     fd.append("custom_name", n.value);
     if (k.checked) fd.append("keep_name", "1");
+    if (replaceUrl) fd.append("replace_url", replaceUrl);
     const cs = document.querySelector("input[name='csrf'], input[name='csrf_token']");
     if (cs) fd.append("csrf", cs.value);
 
@@ -176,6 +181,11 @@ window.u38OpenMediaPicker = (() => {
   return async function(fn, config = {}) {
     cb = fn;
     if (optsBar) optsBar.style.display = config.hideInsertOpts ? "none" : "flex";
+    replaceUrl = (config.replaceUrl && config.replaceUrl.startsWith("/uploads/")) ? config.replaceUrl : "";
+    if (repBar) {
+      if (replaceUrl) { repBar.style.display = "flex"; if (repName) repName.textContent = replaceUrl.split("/").pop(); }
+      else { repBar.style.display = "none"; }
+    }
     m.style.display = "flex";
     s.value = "";
     curFolder = "__all__";

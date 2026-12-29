@@ -2,6 +2,6 @@
     "key": "siteimport",
     "title": "Импорт и миграция сайтов",
     "description": "Перенос одностраничников (HTML), Danneo CMS и InstantCMS в u38 CMS с копированием медиа и 301-редиректами.",
-    "version": "2.2.0",
+    "version": "2.3.2",
     "admin_url": "/admin/site-import"
 }

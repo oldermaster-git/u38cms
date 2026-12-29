@@ -144,7 +144,7 @@ $hasSidebar        = ($sidebarHtml !== '') || !empty($sidebarMenu);
 <header>
     <div class="wrap<?= $hasSidebar ? ' has-sidebar' : '' ?>">
         <?php
-            $logoFile = !empty($schema_org_logo) ? (string)$schema_org_logo : '/uploads/u38-cms-logo.svg';
+            $logoFile = !empty($schema_org_logo) ? (string)$schema_org_logo : '/img/u38-cms-logo.svg';
             $hasLogoFile = $logoFile !== '' && is_file($_SERVER['DOCUMENT_ROOT'] . '/' . ltrim($logoFile, '/'));
         ?>
     <a class="logo" href="/">

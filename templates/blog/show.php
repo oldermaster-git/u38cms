@@ -12,7 +12,7 @@
         <span>• 👁 <?= $post->views + 1 ?></span>
     </div>
     <h1><?= $e($post->title) ?></h1>
-    <?php if (!empty($post->cover)): ?>
+    <?php if (!empty($post->cover) && !str_contains((string)$post->content, (string)$post->cover)): ?>
         <figure style="margin: 0 0 20px;">
             <img src="<?= $e($post->cover) ?>" alt="<?= $e($post->title) ?>" style="max-width: 100%; max-height: 480px; width: auto; height: auto; border-radius: 8px; display: block; margin: 0 auto;">
         </figure>

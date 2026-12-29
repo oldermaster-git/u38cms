@@ -19,6 +19,12 @@
         <span>👁 <?= (int)$article['views'] ?></span>
     </div>
 
+        <?php if (!empty($article['cover']) && !str_contains((string)$article['content'], (string)$article['cover'])): ?>
+        <figure style="margin: 0 0 20px;">
+            <img src="<?= $e($article['cover']) ?>" alt="<?= $e($article['title']) ?>" style="max-width: 100%; max-height: 480px; width: auto; height: auto; border-radius: 8px; display: block; margin: 0 auto;">
+        </figure>
+    <?php endif; ?>
+
     <div class="page-content">
         <?= $article['content'] ?>
     </div>

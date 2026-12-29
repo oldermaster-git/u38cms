@@ -21,54 +21,94 @@ final class ImageOptimizer
     private const PNG_COMPRESSION = 6;
 
     /**
-     * Оптимизирует загруженный файл, создаёт миниатюру и WebP-версию
+     * Оптимизирует загруженный файл, создаёт миниатюру и WebP-версию.
+     * Если $replaceOriginal = true, исходный JPG/PNG заменяется на WebP без дублей.
      *
-     * @return array{url: string, thumb_url: ?string, webp_url: ?string}
+     * @return array{url: string, thumb_url: ?string, webp_url: ?string, width: int, height: int, filename: string}
      */
-    public function process(string $targetDir, string $filename, string $mime, string $subDir): array
+    public function process(string $targetDir, string $filename, string $mime, string $subDir, bool $replaceOriginal = false): array
     {
         $baseUrl = '/uploads/' . $subDir . '/' . $filename;
         $fullPath = $targetDir . '/' . $filename;
 
         if (!extension_loaded('gd') || ($mime === 'image/gif' && $this->isAnimatedGif($fullPath))) {
             $sz = @getimagesize($fullPath) ?: [0, 0];
-            return ['url' => $baseUrl, 'thumb_url' => null, 'webp_url' => null, 'width' => (int)$sz[0], 'height' => (int)$sz[1]];
+            return [
+                'url'       => $baseUrl,
+                'thumb_url' => null,
+                'webp_url'  => null,
+                'width'     => (int)$sz[0],
+                'height'    => (int)$sz[1],
+                'filename'  => $filename,
+            ];
         }
 
         $source = $this->createImage($fullPath, $mime);
         if (!$source instanceof GdImage) {
             $sz = @getimagesize($fullPath) ?: [0, 0];
-            return ['url' => $baseUrl, 'thumb_url' => null, 'webp_url' => null, 'width' => (int)$sz[0], 'height' => (int)$sz[1]];
+            return [
+                'url'       => $baseUrl,
+                'thumb_url' => null,
+                'webp_url'  => null,
+                'width'     => (int)$sz[0],
+                'height'    => (int)$sz[1],
+                'filename'  => $filename,
+            ];
         }
 
         $origW = imagesx($source);
         $origH = imagesy($source);
 
-        // 1. Ресайз и пересохранение основного изображения
+        // 1. Ресайз основного изображения
         $mainImage = $this->resizeIfNeeded($source, $origW, $origH, self::MAX_WIDTH, self::MAX_HEIGHT);
         $finalW = imagesx($mainImage);
         $finalH = imagesy($mainImage);
-        $this->saveImage($mainImage, $fullPath, $mime);
 
         $info = pathinfo($filename);
         $name = $info['filename'];
-        $ext = $info['extension'] ?? 'jpg';
+        $ext = strtolower($info['extension'] ?? 'jpg');
 
-        // 2. Генерация WebP для основного изображения (если исходник не WebP и не GIF)
+        $canWebp = function_exists('imagewebp') && in_array($mime, ['image/jpeg', 'image/png'], true);
         $webpUrl = null;
-        if (function_exists('imagewebp') && in_array($mime, ['image/jpeg', 'image/png'], true)) {
+        $finalFilename = $filename;
+        $thumbExt = $ext;
+        $thumbMime = $mime;
+
+        if ($replaceOriginal && $canWebp) {
+            // Полная замена JPG/PNG на WebP
             $webpName = $name . '.webp';
-            if ($this->saveImage($mainImage, $targetDir . '/' . $webpName, 'image/webp')) {
-                $webpUrl = '/uploads/' . $subDir . '/' . $webpName;
+            $webpPath = $targetDir . '/' . $webpName;
+            if ($this->saveImage($mainImage, $webpPath, 'image/webp')) {
+                if ($fullPath !== $webpPath && is_file($fullPath)) {
+                    @unlink($fullPath);
+                }
+                $finalFilename = $webpName;
+                $baseUrl = '/uploads/' . $subDir . '/' . $webpName;
+                $webpUrl = $baseUrl;
+                $thumbExt = 'webp';
+                $thumbMime = 'image/webp';
+            } else {
+                $this->saveImage($mainImage, $fullPath, $mime);
+            }
+        } else {
+            // Стандартный режим: сохраняем оригинал + WebP-копию рядом
+            $this->saveImage($mainImage, $fullPath, $mime);
+            if ($canWebp) {
+                $webpName = $name . '.webp';
+                if ($this->saveImage($mainImage, $targetDir . '/' . $webpName, 'image/webp')) {
+                    $webpUrl = '/uploads/' . $subDir . '/' . $webpName;
+                }
+            } elseif ($mime === 'image/webp') {
+                $webpUrl = $baseUrl;
             }
         }
 
-        // 3. Генерация миниатюры для списков и медиаменеджера
+        // 2. Генерация миниатюры для списков и медиаменеджера
         $thumbUrl = null;
         if ($origW > self::THUMB_WIDTH) {
-            $thumbImage = $this->resizeIfNeeded($mainImage, imagesx($mainImage), imagesy($mainImage), self::THUMB_WIDTH, self::THUMB_WIDTH);
-            $thumbName = $name . '-thumb.' . $ext;
-            if ($this->saveImage($thumbImage, $targetDir . '/' . $thumbName, $mime)) {
+            $thumbImage = $this->resizeIfNeeded($mainImage, $finalW, $finalH, self::THUMB_WIDTH, self::THUMB_WIDTH);
+            $thumbName = $name . '-thumb.' . $thumbExt;
+            if ($this->saveImage($thumbImage, $targetDir . '/' . $thumbName, $thumbMime)) {
                 $thumbUrl = '/uploads/' . $subDir . '/' . $thumbName;
             }
             if ($thumbImage !== $mainImage) {
@@ -87,6 +127,7 @@ final class ImageOptimizer
             'webp_url'  => $webpUrl,
             'width'     => $finalW,
             'height'    => $finalH,
+            'filename'  => $finalFilename,
         ];
     }
 
@@ -153,11 +194,7 @@ final class ImageOptimizer
         }
         return preg_match_all('#\x00\x21\xF9\x04.{4}\x00(\x2C|\x21)#s', $content) > 1;
     }
-        /**
-     * Догенерирует недостающие миниатюры и WebP для ранее загруженных файлов
-     *
-     * @return int Количество обработанных файлов
-     */
+
     public function optimizeExisting(string $uploadsDir): int
     {
         if (!extension_loaded('gd') || !is_dir($uploadsDir)) {

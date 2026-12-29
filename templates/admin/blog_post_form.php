@@ -18,7 +18,7 @@
         </div>
         <div class="row-2">
             <div class="field">
-                <label>Категория *</label>
+                <label style="display:flex;justify-content:space-between;align-items:center;"><span>Категория *</span><a href="/admin/blog/categories" style="font-size:0.82rem;font-weight:400;">+ Управление категориями</a></label>
                 <select name="category_id" required>
                     <?php foreach ($categories as $c): ?>
                         <option value="<?= $c->id ?>" <?= ($post?->categoryId === $c->id) ? 'selected' : '' ?>><?= $e($c->title) ?></option>
