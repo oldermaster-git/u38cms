@@ -165,7 +165,7 @@ class CommentService
                 'reference' => [$row['ref_title'], !empty($row['ref_slug']) ? '/reference/' . $row['ref_slug'] . '.html' : null],
                 'page'      => [$row['page_title'], !empty($row['page_slug']) ? ($row['page_slug'] === 'home' ? '/' : '/' . $row['page_slug']) : null],
                 'photo'     => [$row['photo_title'], !empty($row['photo_slug']) ? '/photos/' . (int)$row['entity_id'] . '-' . $row['photo_slug'] : null],
-                'file'      => [$row['file_title'], !empty($row['file_slug']) ? '/down/item/' . (int)$row['entity_id'] . '-' . $row['file_slug'] : null],
+                'file'      => [$row['file_title'], !empty($row['file_slug']) ? '/files/item/' . (int)$row['entity_id'] . '-' . $row['file_slug'] : null],
                 default     => [null, null],
             };
 

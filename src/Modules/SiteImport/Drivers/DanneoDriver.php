@@ -130,7 +130,7 @@ final class DanneoDriver implements ImportDriverInterface
                 $items[] = [
                     'source'      => '[down] /down/' . ($row['cpu'] ?: $row['id']) . '.html',
                     'title'       => (string)$row['title'],
-                    'target_slug' => '/down/item/' . $fileSlug,
+                    'target_slug' => '/files/item/' . $fileSlug,
                 ];
             }
         }
@@ -443,7 +443,7 @@ final class DanneoDriver implements ImportDriverInterface
                     $filesCount++;
 
                     if ($this->createRedirects && $rawCpu !== '') {
-                        $newUrl = '/down/item/' . $fileSlug;
+                        $newUrl = '/files/item/' . $fileSlug;
                         $oldCatCpu = $targetCat['old_cpu'] ?? '';
                         $oldPaths = array_unique(array_filter([
                             $oldCatCpu !== '' ? "/down/{$oldCatCpu}/{$rawCpu}.html" : '',
@@ -459,7 +459,7 @@ final class DanneoDriver implements ImportDriverInterface
             }
             $logs[] = "Архив документов [down]: импортировано файлов — {$filesCount}.";
             if ($this->createRedirects) {
-                $redirectsCreated += $this->addRedirect('/down/', '/files');
+                $redirectsCreated += $this->addRedirect('/files/', '/files');
             }
         }
 

@@ -147,7 +147,7 @@ final class SearchService
             $results[] = [
                 'type'    => 'Файл • ' . (string)$fl['category_title'],
                 'title'   => (string)$fl['title'],
-                'url'     => '/down/' . ($fl['category_slug'] ?? 'documents') . '/' . $fl['slug'],
+                'url'     => '/files/' . ($fl['category_slug'] ?? 'documents') . '/' . $fl['slug'],
                 'snippet' => $this->makeSnippet($source, $query),
                 'date'    => (string)$fl['created_at'],
             ];

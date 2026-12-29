@@ -48,7 +48,7 @@ function seedDemoContent(PDO $pdo, string $prefix, int $adminId, string $siteNam
         . '<rect x="64" y="88" width="140" height="36" rx="18" fill="#f97316"/>'
         . '<text x="134" y="111" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">u38 CMS</text>'
         . '<text x="64" y="185" font-family="system-ui,sans-serif" font-size="40" font-weight="800" fill="#0f172a">Отличный выбор!</text>'
-        . '<text x="64" y="232" font-family="system-ui,sans-serif" font-size="22" fill="#334155">Сайт готов к работе на чистом PHP 8.5+</text>'
+        . '<text x="64" y="232" font-family="system-ui,sans-serif" font-size="22" fill="#334155">Сайт готов к работе на чистом PHP 8.2+</text>'
         . '<rect x="64" y="275" width="490" height="96" rx="14" fill="#ffffff" fill-opacity="0.88"/>'
         . '<text x="88" y="313" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#ea580c">✓ Молниеносный отклик без тяжёлых фреймворков</text>'
         . '<text x="88" y="345" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#059669">✓ Авто-WebP, SEO-разметка, блог, статьи и файлы</text>'

@@ -145,10 +145,10 @@ final class SeoController
         if (ModuleManager::active('files')) {
             try {
                 $files = $this->db->fetchAll('SELECT id, slug, created_at FROM {files} WHERE is_active = 1 ORDER BY id DESC LIMIT 5000');
-                $urls[] = array('loc' => $baseUrl . '/down', 'lastmod' => $today, 'priority' => '0.7');
+                $urls[] = array('loc' => $baseUrl . '/files', 'lastmod' => $today, 'priority' => '0.7');
                 foreach ($files as $fl) {
                     $urls[] = array(
-                        'loc'      => $baseUrl . '/down/' . ($fl['cat_slug'] ?? 'documents') . '/' . $fl['slug'],
+                        'loc'      => $baseUrl . '/files/' . ($fl['cat_slug'] ?? 'documents') . '/' . $fl['slug'],
                         'lastmod'  => date('Y-m-d', strtotime((string)$fl['created_at'])),
                         'priority' => '0.5',
                     );

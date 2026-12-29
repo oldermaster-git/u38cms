@@ -28,7 +28,7 @@ use App\Modules\Files\FileRepository;
     <?php if (!empty($years) && count($years) > 1): ?>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
             <?php foreach ($years as $yr): ?>
-                <?php $href = ($yr === $years[0]) ? '/files' : '/down?year=' . $yr; ?>
+                <?php $href = ($yr === $years[0]) ? '/files' : '/files?year=' . $yr; ?>
                 <a href="<?= $href ?>"
                    style="padding:6px 16px;border-radius:99px;text-decoration:none;font-size:0.9rem;font-weight:600;border:1px solid <?= ($currentYear === $yr) ? 'var(--accent)' : 'var(--border)' ?>;background:<?= ($currentYear === $yr) ? 'var(--accent)' : '#fff' ?>;color:<?= ($currentYear === $yr) ? '#fff' : '#334155' ?>;">
                     <?= $yr ?>

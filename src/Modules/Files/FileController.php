@@ -50,7 +50,7 @@ final class FileController
             return null;
         }
 
-        $catUrl = '/down/' . $cat['slug'];
+        $catUrl = '/files/' . $cat['slug'];
         $this->schema->setBreadcrumbs([
             ['name' => 'Файлы', 'url' => '/files'],
             ['name' => (string)$cat['title'], 'url' => $catUrl],
@@ -76,8 +76,8 @@ final class FileController
         }
 
         $commentsTree = $this->comments->getApprovedTree('file', (int)$file['id']);
-        $catUrl = '/down/' . ($file['category_slug'] ?? 'documents');
-        $itemUrl = '/down/item/' . (int)$file['id'] . '-' . $file['slug'];
+        $catUrl = '/files/' . ($file['category_slug'] ?? 'documents');
+        $itemUrl = '/files/item/' . (int)$file['id'] . '-' . $file['slug'];
 
         $breadcrumbs = [
             ['name' => 'Файлы', 'url' => '/files'],

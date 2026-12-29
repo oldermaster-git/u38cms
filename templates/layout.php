@@ -311,7 +311,7 @@ $hasSidebar        = ($sidebarHtml !== '') || !empty($sidebarMenu);
             <div>&copy; <?= date('Y') ?> <strong><?= $e($site_name) ?></strong></div>
 
             <div class="u38-powered-banner">
-                <a href="https://u38.ru" target="_blank" rel="noopener" title="u38 CMS — модульная система управления сайтом на чистом PHP 8.5+"
+                <a href="https://u38.ru" target="_blank" rel="noopener" title="u38 CMS — модульная система управления сайтом на чистом PHP 8.2+"
                    style="display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 5px;border:1px solid rgba(15,23,42,0.16);border-radius:8px;background:#f8fafc;text-decoration:none;font-size:0.88rem;color:#0f172a;transition:border-color .15s;">
                     <svg xmlns="http://w3.org" viewBox="0 0 64 64" width="22" height="22" aria-hidden="true" style="display:block;flex-shrink:0;">
                         <rect width="64" height="64" rx="14" fill="#0f172a"/>
