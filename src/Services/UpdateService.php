@@ -113,6 +113,8 @@ final class UpdateService
 
             if (
                 $entry === 'config/config.php' ||
+                $entry === 'config/custom_routes.php' ||
+                $entry === 'config/custom_services.php' ||
                 $entry === 'install.php' ||
                 $entry === 'cli-install.php' ||
                 $entry === 'APP-META.xml' ||

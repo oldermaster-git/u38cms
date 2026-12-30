@@ -48,6 +48,11 @@ return static function (Router $router): void {
     $router->get('/robots.txt', [SeoController::class, 'robots']);
     $router->get('/sitemap.xml', [SeoController::class, 'sitemap']);
 
+    // Пользовательские маршруты (имеют высший приоритет и не затираются при обновлении)
+    if (is_file(dirname(__DIR__) . '/config/custom_routes.php')) {
+        (require dirname(__DIR__) . '/config/custom_routes.php')($router);
+    }
+
     // Вход, 2FA, выход и публичная регистрация
     $router->get('/admin/login', [AuthController::class, 'loginForm']);
     $router->post('/admin/login', [AuthController::class, 'login']);

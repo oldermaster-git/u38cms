@@ -431,6 +431,11 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
         }
     }
 
+    // Пользовательские сервисы и подписки на события (не затираются при обновлении)
+    if (is_file(ROOT_DIR . '/config/custom_services.php')) {
+        (require ROOT_DIR . '/config/custom_services.php')($container, $config);
+    }
+
     // Регистрация маршрутов приложения
     $registerRoutes = require ROOT_DIR . '/config/routes.php';
     $registerRoutes($container->get(Router::class));
