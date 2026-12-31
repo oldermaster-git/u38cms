@@ -1,7 +1,7 @@
 <div class="card">
     <div class="top-bar">
         <h1><?= $e($title) ?></h1>
-        <a class="btn btn-outline" href="/admin">← Назад к списку</a>
+        <a class="btn btn-outline" href="<?= ($page?->slug === 'home') ? '/admin' : '/admin/pages' ?>">← Назад к списку</a>
     </div>
     <?php if (!empty($error)): ?><div class="error"><?= $e($error) ?></div><?php endif; ?>
     <form id="page-form" method="post" action="<?= $page ? '/admin/pages/edit/' . $page->id : '/admin/pages/create' ?>">

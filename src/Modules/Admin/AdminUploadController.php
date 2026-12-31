@@ -20,6 +20,7 @@ final class AdminUploadController
         'image/png'  => 'png',
         'image/gif'  => 'gif',
         'image/webp' => 'webp',
+        'image/svg+xml' => 'svg',
     ];
 
     public function __construct(
@@ -52,7 +53,7 @@ final class AdminUploadController
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
         $mime = $finfo->file($file['tmp_name']);
         if (!isset(self::ALLOWED_MIMES[$mime])) {
-            $this->jsonError('Допустимы только картинки JPG, PNG, GIF и WebP');
+            $this->jsonError('Допустимы только картинки JPG, PNG, GIF, WebP и SVG');
         }
 
         $ext = self::ALLOWED_MIMES[$mime];
@@ -91,7 +92,23 @@ final class AdminUploadController
             $this->removeByUrl($uploadsRoot, $replaceUrl, $targetPath);
         }
 
-        $result = $this->optimizer->process($targetDir, $filename, $mime, $subDir, true);
+        if ($ext === 'svg') {
+            $svgBody = (string)file_get_contents($targetPath);
+            $svgBody = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $svgBody) ?? $svgBody;
+            $svgBody = preg_replace('/\son[a-z]+\s*=\s*(["\']).*?\1/i', '', $svgBody) ?? $svgBody;
+            file_put_contents($targetPath, $svgBody);
+            $svgUrl = '/uploads/' . $subDir . '/' . $filename;
+            $result = [
+                'url'       => $svgUrl,
+                'thumb_url' => $svgUrl,
+                'webp_url'  => null,
+                'width'     => 240,
+                'height'    => 80,
+                'filename'  => $filename,
+            ];
+        } else {
+            $result = $this->optimizer->process($targetDir, $filename, $mime, $subDir, true);
+        }
 
         echo json_encode([
             'ok'        => true,
@@ -138,7 +155,7 @@ final class AdminUploadController
 
     private function removeExistingVariants(string $dir, string $baseName): void
     {
-        foreach (['jpg', 'jpeg', 'png', 'gif', 'webp'] as $oldExt) {
+        foreach (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'] as $oldExt) {
             $oldFile = $dir . '/' . $baseName . '.' . $oldExt;
             $oldThumb = $dir . '/' . $baseName . '-thumb.' . $oldExt;
             if (is_file($oldFile)) {

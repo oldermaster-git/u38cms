@@ -22,10 +22,13 @@ use App\Modules\Admin\AdminBackupController;
 use App\Modules\Admin\AdminBlocksController;
 use App\Modules\Admin\AdminBlogController;
 use App\Modules\Admin\AdminCommentController;
+use App\Modules\Admin\AdminFeatureSettingsController;
+use App\Core\RootModuleDispatcher;
 use App\Modules\Admin\AdminFeedbackController;
 use App\Modules\Admin\AdminMediaController;
 use App\Modules\Admin\AdminMenuController;
 use App\Modules\Admin\AdminMigrationController;
+use App\Services\SchemaAuditService;
 use App\Modules\Admin\AdminPagesController;
 use App\Modules\Admin\AdminRedirectController;
 use App\Modules\Admin\AdminReferenceController;
@@ -71,6 +74,17 @@ return static function (Container $container, array $config, string $configPath)
     $container->set('config', fn() => $config);
     $container->set(Database::class, fn() => new Database($config['db']));
     $container->set(EventDispatcher::class, fn() => new EventDispatcher());
+    $container->set(AdminFeatureSettingsController::class, fn() => new AdminFeatureSettingsController(
+        $container->get(Auth::class),
+        $container->get(View::class),
+        ROOT_DIR
+    ));
+    $container->set(RootModuleDispatcher::class, fn() => new RootModuleDispatcher(
+        $container->get(PageController::class),
+        $container->get(BlogController::class),
+        $container->get(ReferenceController::class),
+        ROOT_DIR
+    ));
     $container->set(Router::class, fn() => new Router());
     $container->set(Cache::class, fn() => new Cache(ROOT_DIR . '/storage/cache'));
     $container->set(Migrator::class, fn(Container $c) => new Migrator(
@@ -377,11 +391,8 @@ $container->set(AdminFilesController::class, fn(Container $c) => new AdminFilesC
         $c->get(View::class),
         ROOT_DIR
     ));
-    $container->set(AdminMigrationController::class, fn(Container $c) => new AdminMigrationController(
-        $c->get(Migrator::class),
-        $c->get(View::class),
-        $c->get(Auth::class)
-    ));
+    $container->set(SchemaAuditService::class, fn(Container $c) => new SchemaAuditService($c->get(Database::class), ROOT_DIR));
+    $container->set(AdminMigrationController::class, fn(Container $c) => new AdminMigrationController($c->get(Migrator::class), $c->get(View::class), $c->get(Auth::class), $c->get(SchemaAuditService::class)));
         $container->set(\App\Services\ThemeService::class, fn() => new \App\Services\ThemeService(ROOT_DIR));
     $container->set(\App\Modules\Admin\AdminThemesController::class, fn(Container $c) => new \App\Modules\Admin\AdminThemesController(
         $c->get(Auth::class),

@@ -7,7 +7,7 @@
 
     <!-- Загрузка нового файла -->
     <div style="padding:14px 18px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-      <input type="file" id="u38-mm-file" accept="image/jpeg,image/png,image/gif,image/webp" style="max-width:230px;">
+      <input type="file" id="u38-mm-file" accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml" style="max-width:230px;">
       <input type="text" id="u38-mm-name" placeholder="Своё имя файла (необязательно)" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;width:220px;">
       <label style="font-size:0.85rem;display:flex;align-items:center;gap:5px;cursor:pointer;margin:0;">
         <input type="checkbox" id="u38-mm-keep"> Оставить исходное имя
@@ -113,7 +113,7 @@ window.u38OpenMediaPicker = (() => {
     slice.forEach(x => {
       const c = document.createElement("div");
       c.style.cssText = "border:1px solid #cbd5e1;border-radius:6px;overflow:hidden;cursor:pointer;background:#fff;display:flex;flex-direction:column;min-height:155px;";
-      c.innerHTML = "<img src='" + x.thumb_url + "' loading='lazy' style='width:100%;height:105px;object-fit:cover;display:block;background:#f1f5f9;'>" +
+      c.innerHTML = "<img src='" + x.thumb_url + "' loading='lazy' style='width:100%;height:105px;object-fit:contain;padding:4px;display:block;background:#f1f5f9;'>" +
                     "<div style='padding:6px 8px;font-size:0.75rem;word-break:break-all;'>" +
                     "<div style='font-weight:600;color:#0f172a;'>" + x.name + "</div>" +
                     "<div style='color:#64748b;margin-top:2px;'>" + x.width + "×" + x.height + "</div></div>";

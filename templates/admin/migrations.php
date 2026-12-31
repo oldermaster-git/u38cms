@@ -86,3 +86,35 @@ return new class {
         </div>
     </details>
 </div>
+
+<div class="card" style="margin-top:24px;">
+    <h2 style="margin-top:0;">🔍 Аудит структуры БД (сверка с эталоном install/schema.sql)</h2>
+    <?php $extraT = $schemaAudit['extra_tables'] ?? array(); $extraC = $schemaAudit['extra_columns'] ?? array(); ?>
+    <?php if (empty($extraT) && empty($extraC)): ?>
+        <p style="color:#15803d;font-weight:600;margin-bottom:0;">✓ База данных чиста: лишних таблиц и столбцов не обнаружено.</p>
+    <?php else: ?>
+        <p style="color:#475569;font-size:0.92rem;">Обнаружены таблицы или столбцы, отсутствующие в эталонной схеме дистрибутива. Если вы создавали собственные таблицы или поля для сторонних модулей, просто не отмечайте их. Отметьте только ненужные устаревшие элементы (перед удалением автоматически сохранится SQL-дамп в <code>storage/backups/</code>):</p>
+        <form method="POST" action="/admin/migrations/cleanup" onsubmit="return confirm('Удалить отмеченные таблицы и столбцы из базы данных? (Сохранится SQL-бэкап)');">
+            <input type="hidden" name="_token" value="<?= $e($csrf) ?>">
+            <?php if (!empty($extraT)): ?>
+                <h3 style="font-size:1rem;margin:12px 0 8px;">Лишние таблицы:</h3>
+                <?php foreach ($extraT as $t): ?>
+                    <label style="display:block;padding:6px 10px;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:6px;cursor:pointer;">
+                        <input type="checkbox" name="drop_tables[]" value="<?= $e($t['short']) ?>">
+                        <code><?= $e($t['name']) ?></code> (записей: <?= (int)$t['rows'] ?>)
+                    </label>
+                <?php endforeach; ?>
+            <?php endif; ?>
+            <?php if (!empty($extraC)): ?>
+                <h3 style="font-size:1rem;margin:16px 0 8px;">Лишние столбцы в штатных таблицах:</h3>
+                <?php foreach ($extraC as $c): ?>
+                    <label style="display:block;padding:6px 10px;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:6px;cursor:pointer;">
+                        <input type="checkbox" name="drop_columns[]" value="<?= $e($c['short_table'] . '.' . $c['column']) ?>">
+                        <code><?= $e($c['table'] . '.' . $c['column']) ?></code> (<?= $e($c['type']) ?>)
+                    </label>
+                <?php endforeach; ?>
+            <?php endif; ?>
+            <button type="submit" class="btn btn-danger" style="margin-top:12px;">🗑 Удалить отмеченное (с автобэкапом)</button>
+        </form>
+    <?php endif; ?>
+</div>

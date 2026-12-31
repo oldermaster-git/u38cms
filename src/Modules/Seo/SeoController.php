@@ -157,7 +157,7 @@ final class SeoController
             }
         }
 
-        $ns = 'http://sitemaps.org' . '/schemas/sitemap/0.9';
+        $ns = 'http://www.sitemaps.org/schemas/sitemap/0.9';
         $xml = array('<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="' . $ns . '">');
         foreach ($urls as $u) {
             $xml[] = sprintf(

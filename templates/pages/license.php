@@ -2,12 +2,6 @@
 declare(strict_types=1);
 ?>
 <article>
-    <nav aria-label="Хлебные крошки" style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;">
-        <a href="/" style="color:var(--muted);font-weight:400;padding:0;">Главная</a>
-        <span> / </span>
-        <a href="/reference" style="color:var(--muted);font-weight:400;padding:0;">Справочник</a>
-    </nav>
-
     <h1>Лицензия и порядок использования u38 CMS</h1>
 
     <div class="page-content">

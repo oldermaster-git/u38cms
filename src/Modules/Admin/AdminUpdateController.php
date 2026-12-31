@@ -42,7 +42,8 @@ class AdminUpdateController
             'release'        => $release,
             'csrf'           => $this->auth->csrfToken(),
             'flash'          => $flash,
-            'isAdmin'        => $this->auth->isAdmin(),
+            'isAdmin'         => $this->auth->isAdmin(),
+            'customOverrides' => $this->updater->getCustomTemplateOverrides(),
         ], 'admin/layout');
     }
 
@@ -78,6 +79,21 @@ class AdminUpdateController
         }
 
         header('Location: /admin/modules');
+        exit;
+    }
+
+    public function dismissTemplateNotice(): void
+    {
+        if (!$this->auth->check()) {
+            header('Location: /admin/login');
+            exit;
+        }
+        $noticeFile = dirname(__DIR__, 3) . '/storage/cache/template_audit_notice.json';
+        if (is_file($noticeFile)) {
+            @unlink($noticeFile);
+        }
+        $back = (string)($_SERVER['HTTP_REFERER'] ?? '/admin');
+        header('Location: ' . $back);
         exit;
     }
 

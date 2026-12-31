@@ -130,6 +130,11 @@ $hasSidebar        = ($sidebarHtml !== '') || !empty($sidebarMenu);
             height: auto;
             border-radius: 6px;
         }
+.u38-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.86rem; color: var(--muted); margin: 0 0 16px; line-height: 1.4; }
+.u38-breadcrumbs a { color: var(--muted); text-decoration: none; transition: color 0.15s ease; }
+.u38-breadcrumbs a:hover { color: var(--accent); }
+.u38-crumb-sep { color: #cbd5e1; user-select: none; }
+.u38-crumb-current { color: var(--text); font-weight: 500; }
     </style>
     <link rel="alternate" type="application/rss+xml" title="<?= $e($site_name) ?> — RSS" href="<?= $e($scheme . '://' . ($_SERVER['HTTP_HOST'] ?? '')) ?>/feed.xml">
     <?= $schema->render() ?>
@@ -206,7 +211,8 @@ $hasSidebar        = ($sidebarHtml !== '') || !empty($sidebarMenu);
                         <div class="zone-stack"><?= $beforeContentHtml ?></div>
                     <?php endif; ?>
 
-                    <?= $content ?>
+                    <?= $schema->renderBreadcrumbsHtml() ?>
+            <?= $content ?>
 
                     <?php if ($afterContentHtml !== ''): ?>
                         <div class="zone-stack is-bottom"><?= $afterContentHtml ?></div>
@@ -246,6 +252,7 @@ $hasSidebar        = ($sidebarHtml !== '') || !empty($sidebarMenu);
                 <div class="zone-stack"><?= $beforeContentHtml ?></div>
             <?php endif; ?>
 
+            <?= $schema->renderBreadcrumbsHtml() ?>
             <?= $content ?>
 
             <?php if ($afterContentHtml !== ''): ?>

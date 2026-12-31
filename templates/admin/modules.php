@@ -18,7 +18,11 @@
         <?php endif; ?>
     </div>
     <?php if (!empty($coreRelease)): ?>
-        <form method="post" action="/admin/update/install" style="margin:0;">
+        <div id="release-advice-tip" style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:0.9rem;color:#923404;">
+    <strong>💡 Скоит ли обновляться сейчас:</strong>
+    <?= $e((string)($release['summary'] ?? 'Плановое обновление ядра. Если вы не меняли шаблоны, обновление займёт пару секунд; если у вас своя тема — проверьте список затронутых файлов после апдейта.')) ?>
+</div>
+<form method="post" action="/admin/update/install" style="margin:0;">
             <input type="hidden" name="_token" value="<?= $e($csrfToken) ?>">
             <button type="submit" class="btn">⬇ Обновить ядро до v<?= $e((string)$coreRelease['version']) ?></button>
         </form>

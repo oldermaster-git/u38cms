@@ -11,7 +11,7 @@ use ZipArchive;
 
 final class UpdateService
 {
-    private const MANIFEST_URL = 'https://u38.ru/dist/version.json';
+    private const MANIFEST_URL = 'https://u38.ru';
 
     public function __construct(
         private Database $db,
@@ -27,9 +27,79 @@ final class UpdateService
     }
 
     /**
-     * Проверяет наличие новой версии на u38.ru (кэш в storage/cache на 6 часов)
-     * @return array<string, mixed>|null
+     * Возвращает список всех пользовательских переопределённых шаблонов (в темах != default и в templates/custom/)
+     * @return array<int, array{rel: string, custom_path: string}>
      */
+    public function getCustomTemplateOverrides(): array
+    {
+        $overrides = [];
+        $tplDir = $this->rootDir . '/templates';
+
+        // 1. Проверяем templates/custom/
+        $customDir = $tplDir . '/custom';
+        if (is_dir($customDir)) {
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($customDir, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $f) {
+                if ($f->isFile() && $f->getExtension() === 'php') {
+                    $rel = str_replace('\\', '/', substr($f->getPathname(), strlen($customDir) + 1));
+                    $overrides[] = [
+                        'rel'         => $rel,
+                        'custom_path' => 'templates/custom/' . $rel,
+                    ];
+                }
+            }
+        }
+
+        // 2. Проверяем пользовательские темы в templates/themes/* (кроме default)
+        $themesDir = $tplDir . '/themes';
+        if (is_dir($themesDir)) {
+            foreach (scandir($themesDir) ?: [] as $themeName) {
+                if ($themeName === '.' || $themeName === '..' || $themeName === 'default') {
+                    continue;
+                }
+                $tPath = $themesDir . '/' . $themeName;
+                if (!is_dir($tPath)) {
+                    continue;
+                }
+                $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($tPath, \FilesystemIterator::SKIP_DOTS));
+                foreach ($it as $f) {
+                    if ($f->isFile() && $f->getExtension() === 'php') {
+                        $rel = str_replace('\\', '/', substr($f->getPathname(), strlen($tPath) + 1));
+                        $overrides[] = [
+                            'rel'         => $rel,
+                            'custom_path' => 'templates/themes/' . $themeName . '/' . $rel,
+                        ];
+                    }
+                }
+            }
+        }
+
+        return $overrides;
+    }
+
+    /**
+     * Считает текущие хеши базовых шаблонов на диске до обновления
+     * @return array<string, string>
+     */
+    private function collectCurrentBaseTemplateHashes(): array
+    {
+        $hashes = [];
+        $tplBase = $this->rootDir . '/templates';
+        if (!is_dir($tplBase)) {
+            return $hashes;
+        }
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($tplBase, \FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $f) {
+            if (!$f->isFile() || $f->getExtension() !== 'php') continue;
+            $rel = str_replace('\\', '/', substr($f->getPathname(), strlen($tplBase) + 1));
+            if (str_starts_with($rel, 'admin/') || str_starts_with($rel, 'themes/') || str_starts_with($rel, 'custom/')) {
+                continue;
+            }
+            $hashes[$rel] = (string)hash_file('sha256', $f->getPathname());
+        }
+        return $hashes;
+    }
+
     public function checkUpdate(bool $force = false): ?array
     {
         $cacheFile = $this->rootDir . '/storage/cache/update_manifest.json';
@@ -68,13 +138,12 @@ final class UpdateService
         return version_compare((string)$data['version'], $this->currentVersion(), '>') ? $data : null;
     }
 
-    /**
-     * Скачивает релиз, проверяет SHA-256, распаковывает файлы и накатывает миграции
-     * @param array<string, mixed> $release
-     * @return int Количество применённых файлов миграций БД
-     */
     public function applyUpdate(array $release): int
     {
+        $oldVersion = $this->currentVersion();
+        $oldHashes  = $this->collectCurrentBaseTemplateHashes();
+        $overrides  = $this->getCustomTemplateOverrides();
+
         $packageUrl  = (string)($release['package_url'] ?? '');
         $expectedSha = (string)($release['sha256'] ?? '');
 
@@ -113,6 +182,7 @@ final class UpdateService
 
             if (
                 $entry === 'config/config.php' ||
+                $entry === 'config/features.php' ||
                 $entry === 'config/custom_routes.php' ||
                 $entry === 'config/custom_services.php' ||
                 $entry === 'install.php' ||
@@ -176,6 +246,74 @@ final class UpdateService
 
         $this->cache->clear();
 
+        $this->auditTemplatesAfterUpdate($oldVersion, (string)$release['version'], $oldHashes, $overrides);
+
         return count($executedMigrations);
+    }
+
+    /**
+     * @param array<string, string> $oldHashes
+     * @param array<int, array{rel: string, custom_path: string}> $overrides
+     */
+    private function auditTemplatesAfterUpdate(string $oldVer, string $newVer, array $oldHashes, array $overrides): void
+    {
+        $newHashes = $this->collectCurrentBaseTemplateHashes();
+        $changedBase = [];
+
+        foreach ($newHashes as $rel => $newHash) {
+            if (!isset($oldHashes[$rel]) || $oldHashes[$rel] !== $newHash) {
+                $changedBase[] = $rel;
+            }
+        }
+
+        $affectedCustom = [];
+        foreach ($overrides as $ov) {
+            if (in_array($ov['rel'], $changedBase, true)) {
+                $affectedCustom[] = $ov;
+            }
+        }
+
+        if (!empty($changedBase) || !empty($affectedCustom)) {
+            $logDir = $this->rootDir . '/storage/logs';
+            if (!is_dir($logDir)) {
+                @mkdir($logDir, 0755, true);
+            }
+            $logFile = $logDir . '/template_updates.md';
+            $lines = [
+                "## Обновление v{$oldVer} -> v{$newVer} (" . date('Y-m-d H:i:s') . ")",
+                "",
+            ];
+
+            if (!empty($affectedCustom)) {
+                $lines[] = "### ⚠️ ТРЕБУЕТСЯ ПРОВЕРКА ВАШИХ КАСТОМНЫХ ШАБЛОНОВ:";
+                foreach ($affectedCustom as $item) {
+                    $lines[] = "- Ваш файл: `{$item['custom_path']}` (изменился базовый шаблон `templates/{$item['rel']}`)";
+                }
+                $lines[] = "";
+            }
+
+            if (!empty($changedBase)) {
+                $lines[] = "### Изменившиеся базовые шаблоны в ядре:";
+                foreach ($changedBase as $b) {
+                    $lines[] = "- `templates/{$b}`";
+                }
+                $lines[] = "";
+            }
+
+            $lines[] = "---\n";
+            @file_put_contents($logFile, implode("\n", $lines), FILE_APPEND | LOCK_EX);
+        }
+
+        if (!empty($affectedCustom)) {
+            $noticeFile = $this->rootDir . '/storage/cache/template_audit_notice.json';
+            $payload = [
+                'from'     => $oldVer,
+                'to'       => $newVer,
+                'date'     => date('d.m.Y H:i'),
+                'affected' => $affectedCustom,
+                'log_file' => 'storage/logs/template_updates.md',
+            ];
+            @file_put_contents($noticeFile, json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        }
     }
 }

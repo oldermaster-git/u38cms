@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Сервис генерации структурированных данных Schema.org (JSON-LD @graph)
+ * Сервис генерации структурированных данных Schema.org (JSON-LD @graph) и SEO-хлебных крошек
  * Путь: src/Services/SchemaService.php
  */
 
@@ -21,6 +21,7 @@ class SchemaService
 
     private string $baseUrl;
     private string $currentUrl;
+    private string $currentPath;
 
     public function __construct(
         private array $config = [],
@@ -32,7 +33,8 @@ class SchemaService
 
         $requestUri = (string)($_SERVER['REQUEST_URI'] ?? '/');
         $path = (string)(parse_url($requestUri, PHP_URL_PATH) ?: '/');
-        $this->currentUrl = $this->baseUrl . ($path === '/' ? '/' : rtrim($path, '/'));
+        $this->currentPath = $path === '/' ? '/' : rtrim($path, '/');
+        $this->currentUrl = $this->baseUrl . $this->currentPath;
     }
 
     public function getBaseUrl(): string
@@ -46,8 +48,6 @@ class SchemaService
     }
 
     /**
-     * Добавляет произвольный узел в @graph
-     *
      * @param array<string, mixed> $node
      */
     public function addNode(array $node): self
@@ -57,7 +57,7 @@ class SchemaService
     }
 
     /**
-     * Задаёт цепочку хлебных крошек (Главная добавляется автоматически)
+     * Задаёт цепочку хлебных крошек (Главная добавляется и нормализуется автоматически)
      *
      * @param array<int, array{name: string, url?: string}> $items
      */
@@ -68,15 +68,115 @@ class SchemaService
     }
 
     /**
-     * Добавляет разметку WebPage (или подтип: AboutPage, ContactPage, FAQPage, CollectionPage)
+     * Возвращает вычищенную цепочку хлебных крошек с учётом коротких URL главного модуля
+     *
+     * @return array<int, array{name: string, url: string, path: string}>
      */
+    public function getNormalizedBreadcrumbs(): array
+    {
+        if ($this->currentPath === '/' || empty($this->breadcrumbs)) {
+            return [];
+        }
+
+        $rootModule = $this->detectRootModule();
+        $result = [
+            [
+                'name' => 'Главная',
+                'url'  => $this->baseUrl . '/',
+                'path' => '/',
+            ],
+        ];
+
+        $total = count($this->breadcrumbs);
+        foreach ($this->breadcrumbs as $idx => $crumb) {
+            $name = trim((string)($crumb['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+
+            $rawUrl = trim((string)($crumb['url'] ?? ''));
+            $path = $rawUrl !== '' ? (string)(parse_url($rawUrl, PHP_URL_PATH) ?: '/') : '';
+            $path = $path === '/' ? '/' : rtrim($path, '/');
+
+            // Пропускаем дубликат Главной, если контроллер передал её вручную
+            if ($path === '/' || mb_strtolower($name) === 'главная') {
+                continue;
+            }
+
+            // Адаптация ссылок под выбранный Главный модуль с короткими URL
+            if ($rootModule === 'blog') {
+                if ($path === '/blog') {
+                    continue; // Убираем лишний промежуточный уровень /blog
+                }
+                if (str_starts_with($path, '/blog/')) {
+                    $path = substr($path, 5); // /blog/cat -> /cat
+                }
+            } elseif ($rootModule === 'reference') {
+                if ($path === '/reference') {
+                    continue; // Убираем лишний промежуточный уровень /reference
+                }
+                if (str_starts_with($path, '/reference/')) {
+                    $path = substr($path, 10); // /reference/cat -> /cat
+                }
+                if (str_ends_with($path, '.html')) {
+                    $path = substr($path, 0, -5);
+                }
+            }
+
+            // Последний элемент цепочки всегда привязываем к реальному текущему URL страницы
+            if ($idx === $total - 1) {
+                $path = $this->currentPath;
+            }
+
+            $result[] = [
+                'name' => $name,
+                'url'  => $this->absoluteUrl($path),
+                'path' => $path,
+            ];
+        }
+
+        return count($result) > 1 ? $result : [];
+    }
+
+    /**
+     * Генерирует аккуратный HTML-блок навигационных хлебных крошек для шаблона
+     */
+    public function renderBreadcrumbsHtml(): string
+    {
+        $items = $this->getNormalizedBreadcrumbs();
+        if (empty($items)) {
+            return '';
+        }
+
+        $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $parts = [];
+        $lastIdx = count($items) - 1;
+
+        foreach ($items as $i => $item) {
+            if ($i === $lastIdx) {
+                $parts[] = '<span class="u38-crumb-current" aria-current="page">' . $esc($item['name']) . '</span>';
+            } else {
+                $parts[] = '<a href="' . $esc($item['path']) . '">' . $esc($item['name']) . '</a>';
+            }
+        }
+
+        return '<nav class="u38-breadcrumbs" aria-label="Хлебные крошки">'
+             . implode('<span class="u38-crumb-sep" aria-hidden="true">›</span>', $parts)
+             . '</nav>';
+    }
+
     public function addWebPage(
         string $title,
         string $description = '',
         string $type = 'WebPage',
         ?string $url = null
     ): self {
-        $pageUrl = $url ? $this->absoluteUrl($url) : $this->currentUrl;
+        $rootModule = $this->detectRootModule();
+        if ($url !== null && ($rootModule !== 'none' || str_starts_with($url, '/blog/') || str_starts_with($url, '/reference/'))) {
+            $pageUrl = $this->currentUrl;
+        } else {
+            $pageUrl = $url ? $this->absoluteUrl($url) : $this->currentUrl;
+        }
 
         $node = [
             '@type'      => $type,
@@ -91,15 +191,14 @@ class SchemaService
             $node['description'] = $description;
         }
 
-        if (!empty($this->breadcrumbs)) {
+        if (!empty($this->getNormalizedBreadcrumbs())) {
             $node['breadcrumb'] = ['@id' => $pageUrl . '#breadcrumb'];
         }
 
         return $this->addNode($node);
     }
+
     /**
-     * Добавляет разметку статьи блога (BlogPosting)
-     *
      * @param array<string, mixed> $post
      * @param array<string, mixed>|null $category
      * @param array<string, mixed>|null $author
@@ -112,8 +211,7 @@ class SchemaService
         array $tags = [],
         int $commentCount = 0
     ): self {
-        $catSlug = !empty($category['slug']) ? (string)$category['slug'] : 'uncategorized';
-        $postUrl = $this->baseUrl . '/blog/' . rawurlencode($catSlug) . '/' . rawurlencode((string)$post['slug']);
+        $postUrl = $this->currentUrl;
 
         $publishedIso = date(DATE_ATOM, strtotime((string)($post['published_at'] ?? 'now')));
         $modifiedIso = !empty($post['updated_at'])
@@ -153,26 +251,18 @@ class SchemaService
         if ($wordCount > 0) {
             $articleNode['wordCount'] = $wordCount;
         }
-
         if ($commentCount > 0) {
             $articleNode['commentCount'] = $commentCount;
         }
-
         if (!empty($category['title'])) {
             $articleNode['articleSection'] = (string)$category['title'];
         }
-
         if (!empty($tags)) {
             $articleNode['keywords'] = implode(', ', $tags);
         }
-
         if (!empty($post['cover'])) {
             $coverUrl = $this->absoluteUrl((string)$post['cover']);
-            $imageObject = [
-                '@type' => 'ImageObject',
-                'url'   => $coverUrl,
-            ];
-
+            $imageObject = ['@type' => 'ImageObject', 'url' => $coverUrl];
             $localPath = rtrim((string)($_SERVER['DOCUMENT_ROOT'] ?? ''), '/') . '/' . ltrim((string)$post['cover'], '/');
             if (is_file($localPath)) {
                 $size = @getimagesize($localPath);
@@ -181,7 +271,6 @@ class SchemaService
                     $imageObject['height'] = (int)$size[1];
                 }
             }
-
             $articleNode['image'] = $imageObject;
         }
 
@@ -189,8 +278,6 @@ class SchemaService
     }
 
     /**
-     * Добавляет блок Вопрос-Ответ (FAQPage)
-     *
      * @param array<int, array{question: string, answer: string}> $qaList
      */
     public function addFaq(array $qaList): self
@@ -199,19 +286,14 @@ class SchemaService
         foreach ($qaList as $item) {
             $q = trim((string)($item['question'] ?? ''));
             $a = trim((string)($item['answer'] ?? ''));
-            if ($q === '' || $a === '') {
-                continue;
+            if ($q !== '' && $a !== '') {
+                $entities[] = [
+                    '@type'          => 'Question',
+                    'name'           => $q,
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $a],
+                ];
             }
-            $entities[] = [
-                '@type'          => 'Question',
-                'name'           => $q,
-                'acceptedAnswer' => [
-                    '@type' => 'Answer',
-                    'text'  => $a,
-                ],
-            ];
         }
-
         if (!empty($entities)) {
             $this->addNode([
                 '@type'      => 'FAQPage',
@@ -219,12 +301,10 @@ class SchemaService
                 'mainEntity' => $entities,
             ]);
         }
-
         return $this;
     }
+
     /**
-     * Собирает итоговый массив @graph (совместимо со старым $schemaGraph)
-     *
      * @param array<int, array<string, mixed>> $extraNodes
      * @return array<int, array<string, mixed>>
      */
@@ -243,10 +323,7 @@ class SchemaService
 
         if (!empty($this->config['schema_org_logo'])) {
             $logoUrl = $this->absoluteUrl((string)$this->config['schema_org_logo']);
-            $publisherNode['logo'] = [
-                '@type' => 'ImageObject',
-                'url'   => $logoUrl,
-            ];
+            $publisherNode['logo'] = ['@type' => 'ImageObject', 'url' => $logoUrl];
             $publisherNode['image'] = $logoUrl;
         }
 
@@ -280,27 +357,17 @@ class SchemaService
 
         $graph = [$publisherNode, $websiteNode];
 
-        if (!empty($this->breadcrumbs)) {
-            $itemList = [
-                [
-                    '@type'    => 'ListItem',
-                    'position' => 1,
-                    'name'     => 'Главная',
-                    'item'     => $this->baseUrl . '/',
-                ],
-            ];
-
-            $pos = 2;
-            foreach ($this->breadcrumbs as $crumb) {
-                $entry = [
+        $normalized = $this->getNormalizedBreadcrumbs();
+        if (!empty($normalized)) {
+            $itemList = [];
+            $pos = 1;
+            foreach ($normalized as $crumb) {
+                $itemList[] = [
                     '@type'    => 'ListItem',
                     'position' => $pos++,
-                    'name'     => (string)$crumb['name'],
+                    'name'     => $crumb['name'],
+                    'item'     => $crumb['url'],
                 ];
-                if (!empty($crumb['url'])) {
-                    $entry['item'] = $this->absoluteUrl((string)$crumb['url']);
-                }
-                $itemList[] = $entry;
             }
 
             $graph[] = [
@@ -325,11 +392,6 @@ class SchemaService
         return $graph;
     }
 
-    /**
-     * Возвращает готовый тег JSON-LD
-     *
-     * @param array<int, array<string, mixed>> $extraNodes
-     */
     public function render(array $extraNodes = []): string
     {
         $json = json_encode(
@@ -340,7 +402,20 @@ class SchemaService
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG
         );
 
-        return '<script type="application/ld+json">' . $json . '<' . '/script>';
+        return '<script type="application/ld+json">' . $json . '</script>';
+    }
+
+    private function detectRootModule(): string
+    {
+        $baseDir = defined('ROOT_DIR') ? ROOT_DIR : dirname(__DIR__, 2);
+        $cfFile = $baseDir . '/config/features.php';
+        if (is_file($cfFile)) {
+            $cf = require $cfFile;
+            if (is_array($cf)) {
+                return (string)($cf['root_module'] ?? 'none');
+            }
+        }
+        return 'none';
     }
 
     private function absoluteUrl(string $path): string
@@ -348,7 +423,9 @@ class SchemaService
         if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
             return $path;
         }
-
+        if ($path === '' || $path === '/') {
+            return $this->baseUrl . '/';
+        }
         return $this->baseUrl . '/' . ltrim($path, '/');
     }
 }

@@ -1,8 +1,7 @@
 <?php
-
 declare(strict_types=1);
-
-return array (
-  'siteimport' => true,
-  'blog' => true,
-);
+// Состояние модулей u38 CMS (генерируется автоматически)
+return [
+    'siteimport' => true,
+    'blog' => true,
+];

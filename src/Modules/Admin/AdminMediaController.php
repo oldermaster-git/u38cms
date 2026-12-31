@@ -19,7 +19,7 @@ use RecursiveIteratorIterator;
 
 final class AdminMediaController
 {
-    private const ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+    private const ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'];
 
     public function __construct(
         private readonly Auth $auth,
@@ -55,7 +55,16 @@ final class AdminMediaController
         [$files] = $this->scanUploads();
         $out = [];
         foreach ($files as $f) {
-            $sz = @getimagesize($this->rootDir . $f['url']) ?: [0, 0];
+            $fullFile = $this->rootDir . $f['url'];
+            if (str_ends_with(strtolower($f['url']), '.svg')) {
+                $sz = array(240, 80);
+                $svgRaw = @file_get_contents($fullFile);
+                if (is_string($svgRaw) && preg_match('/<svg[^>]*\bwidth=["\']?(\d+)/i', $svgRaw, $mw) && preg_match('/<svg[^>]*\bheight=["\']?(\d+)/i', $svgRaw, $mh)) {
+                    $sz = [(int)$mw[1], (int)$mh[1]];
+                }
+            } else {
+                $sz = @getimagesize($fullFile) ?: array(0, 0);
+            }
             $out[] = [
                 'url'       => $f['url'],
                 'thumb_url' => $f['thumb_url'],

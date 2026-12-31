@@ -18,7 +18,7 @@ $isSpamTab = ($status === 'spam');
                 • Спам: <strong style="color:#dc2626;"><?= (int)($counts['spam'] ?? 0) ?></strong>
             </div>
         </div>
-        <a href="/admin/settings" class="btn btn-outline">⚙️ Стоп-слова и IP</a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><a href="/admin/comments/settings" class="btn">🎛 Разделы и короткие URL</a><a href="/admin/settings" class="btn btn-outline">⚙️ Стоп-слова и IP</a></div>
     </div>
 
     <?php if (!empty($flash)): ?>

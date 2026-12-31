@@ -139,6 +139,28 @@ $cmsVer = is_file($vFile) ? (string)(require $vFile) : '';
         </div>
     </div>
 </header>
-<main><div class="wrap"><?= $content ?></div></main>
+<main><div class="wrap">
+<?php
+$tplNoticeFile = dirname(__DIR__, 2) . '/storage/cache/template_audit_notice.json';
+$tplNotice = is_file($tplNoticeFile) ? json_decode((string)file_get_contents($tplNoticeFile), true) : null;
+if (is_array($tplNotice) && !empty($tplNotice['affected'])): ?>
+<div style="background:#fef2f2;border:1px solid #ef4444;border-radius:10px;padding:16px 20px;margin-bottom:20px;color:#991b1b;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div>
+            <strong style="display:block;font-size:1.05rem;margin-bottom:6px;">⚠️ После обновления (v<?= $e((string)($tplNotice['from'] ?? '')) ?> → v<?= $e((string)($tplNotice['to'] ?? '')) ?>) требуется проверка кастомных шаблонов!</strong>
+            <p style="margin:0 0 8px;font-size:0.92rem;">В ядре обновились базовые шаблоны, переопределённые на вашем сайте. Сверьте их и перенесите изменения:</p>
+            <ul style="margin:0 0 10px;padding-left:20px;font-size:0.9rem;font-family:ui-monospace,monospace;">
+                <?php foreach ($tplNotice['affected'] as $aff): ?>
+                    <li><strong><?= $e((string)$aff['custom_path']) ?></strong> (базовый: templates/<?= $e((string)$aff['rel']) ?>)</li>
+                <?php endforeach; ?>
+            </ul>
+            <div style="font-size:0.84rem;color:#7f1d1d;">Подробный журнал изменений записан в файл: <code>storage/logs/template_updates.md</code></div>
+        </div>
+        <form method="post" action="/admin/update/dismiss-template-notice" style="margin:0;">
+            <button type="submit" class="btn btn-danger" style="font-size:0.85rem;">✓ Я проверил, скрыть</button>
+        </form>
+    </div>
+</div>
+<?php endif; ?><?= $content ?></div></main>
 </body>
 </html>

@@ -15,6 +15,8 @@ use App\Modules\Admin\AdminBackupController;
 use App\Modules\Admin\AdminBlocksController;
 use App\Modules\Admin\AdminBlogController;
 use App\Modules\Admin\AdminCommentController;
+use App\Modules\Admin\AdminFeatureSettingsController;
+use App\Core\RootModuleDispatcher;
 use App\Modules\Admin\AdminContentTypesController;
 use App\Modules\Admin\AdminFeedbackController;
 use App\Modules\Admin\AdminFilesController;
@@ -123,6 +125,7 @@ return static function (Router $router): void {
 
     $router->get('/admin/migrations', [AdminMigrationController::class, 'index']);
     $router->post('/admin/migrations/create', [AdminMigrationController::class, 'create']);
+    $router->post('/admin/migrations/cleanup', [AdminMigrationController::class, 'cleanup']);
     $router->post('/admin/migrations/up', [AdminMigrationController::class, 'up']);
     $router->post('/admin/migrations/down', [AdminMigrationController::class, 'down']);
 
@@ -145,6 +148,7 @@ return static function (Router $router): void {
 
     $router->get('/admin/update', [AdminUpdateController::class, 'index']);
     $router->post('/admin/update/install', [AdminUpdateController::class, 'install']);
+    $router->post('/admin/update/dismiss-template-notice', [AdminUpdateController::class, 'dismissTemplateNotice']);
     $router->post('/admin/update/build-release', [AdminUpdateController::class, 'buildRelease']);
     $router->post('/admin/update/build-aps', [AdminUpdateController::class, 'buildAps']);
     $router->post('/admin/update/run-build', [AdminUpdateController::class, 'runBuild']);
@@ -173,6 +177,8 @@ return static function (Router $router): void {
 
     if (ModuleManager::active('comments')) {
         $router->get('/admin/comments', [AdminCommentController::class, 'index']);
+        $router->get('/admin/comments/settings', [AdminFeatureSettingsController::class, 'index']);
+        $router->post('/admin/comments/settings', [AdminFeatureSettingsController::class, 'save']);
         $router->post('/admin/comments/status', [AdminCommentController::class, 'status']);
         $router->post('/admin/comments/delete', [AdminCommentController::class, 'delete']);
         $router->post('/admin/comments/bulk-delete', [AdminCommentController::class, 'bulkDelete']);
@@ -284,6 +290,12 @@ return static function (Router $router): void {
     // Публичные страницы и главная (/{slug} строго в самом конце!)
     $router->get('/license', [PageController::class, 'license']);
     $router->get('/', [PageController::class, 'home']);
-    $router->get('/{slug}', [PageController::class, 'show']);
+    $featuresCfg = is_file(dirname(__DIR__) . '/config/features.php') ? require dirname(__DIR__) . '/config/features.php' : [];
+    if (is_array($featuresCfg) && ($featuresCfg['root_module'] ?? 'none') !== 'none') {
+        $router->get('/{first}/{second}', [RootModuleDispatcher::class, 'twoSegments']);
+        $router->get('/{slug}', [RootModuleDispatcher::class, 'singleSegment']);
+    } else {
+        $router->get('/{slug}', [PageController::class, 'show']);
+    }
 };
 

@@ -57,4 +57,32 @@ return static function (Container $container, array $config): void {
             $event->extraHtml = ($event->extraHtml ?? '') . $extra;
         }
     });
+
+    // 3. Вывод комментариев на статических страницах (если включено в настройках разделов)
+    $events->on('page.before_render', static function (object $event) use ($container): void {
+        $page = $event->page ?? null;
+        if (!$page || ($page->slug ?? '') === 'home') {
+            return;
+        }
+        $fFile = ROOT_DIR . '/config/features.php';
+        $cf = is_file($fFile) ? require $fFile : [];
+        if (empty($cf['comments_modules']['page'])) {
+            return;
+        }
+
+        $commentService = $container->get(\App\Services\CommentService::class);
+        $auth = $container->get(\App\Core\Auth::class);
+
+        $cModule = 'page';
+        $cTarget = (int)$page->id;
+        $commentsTree = $commentService->getApprovedTree('page', $cTarget);
+        $commentFlash = $_SESSION['comment_flash'] ?? null;
+        unset($_SESSION['comment_flash']);
+        $csrf = $auth->csrfToken();
+        $e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        ob_start();
+        include ROOT_DIR . '/templates/partials/comments.php';
+        $event->extraHtml = ($event->extraHtml ?? '') . (string)ob_get_clean();
+    });
 };

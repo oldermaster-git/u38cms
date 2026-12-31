@@ -50,7 +50,20 @@
                 Перед обновлением рекомендуем сделать <a href="/admin/backups">резервную копию БД</a>. Ваши настройки (<code>config/config.php</code>) и загруженные файлы затронуты не будут.
             </p>
 
-            <form method="post" action="/admin/update/install" onsubmit="return confirm('Установить обновление до версии <?= $e((string)$release['version']) ?>?');">
+            <?php if (!empty($customOverrides)): ?>
+<div style="background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:16px;margin-bottom:18px;color:#92400e;">
+    <strong style="display:block;font-size:1.02rem;margin-bottom:8px;">⚠️ Внимание: на сайте обнаружены кастомные шаблоны (<?= count($customOverrides) ?> шт.)</strong>
+    <p style="margin:0 0 10px;font-size:0.92rem;">При обновлении ядра ваши файлы в темах и <code>templates/custom/</code> не будут перезаписаны, но если изменится структура базовых шаблонов, вам может потребоваться вручную сверить и поправить их:</p>
+    <ul style="margin:0 0 12px;padding-left:20px;font-size:0.88rem;font-family:ui-monospace,monospace;">
+        <?php foreach ($customOverrides as $ov): ?><li><?= $e($ov['custom_path']) ?></li><?php endforeach; ?>
+    </ul>
+    <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-weight:600;font-size:0.92rem;">
+        <input type="checkbox" id="custom-tpl-confirm" style="width:18px;height:18px;margin-top:2px;">
+        <span>Я понимаю риски и готов после обновления проверить и при необходимости поправить свои кастомные шаблоны</span>
+    </label>
+</div>
+<?php endif; ?>
+<form method="post" action="/admin/update/install" onsubmit="const cb=document.getElementById('custom-tpl-confirm');if(cb && !cb.checked){alert('Подтвердите готовность проверить кастомные шаблоны после обновления.');return false;}return confirm('Установить обновление?');">?');">
                 <input type="hidden" name="_token" value="<?= $e($csrf) ?>">
                 <button type="submit" style="background:#2563eb;color:#fff;border:0;padding:10px 20px;border-radius:6px;font-weight:600;cursor:pointer;">
                     Установить обновление v<?= $e((string)$release['version']) ?>

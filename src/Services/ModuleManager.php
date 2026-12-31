@@ -574,5 +574,8 @@ final class ModuleManager
         $lines[] = "];\n";
 
         file_put_contents($file, implode("\n", $lines), LOCK_EX);
+        if (function_exists('opcache_invalidate')) {
+            opcache_invalidate($file, true);
+        }
     }
 }

@@ -1,13 +1,28 @@
 <?php
 /**
- * Универсальный виджет комментариев (список с ответами + форма отправки)
+ * Универсальный виджет комментариев (с проверкой включения для модуля и корректным URL возврата)
  * Файл: templates/partials/comments.php
  */
 
+$customFeaturesFile = dirname(__DIR__, 2) . '/config/features.php';
+$commentsAllowedForModule = true;
+if (is_file($customFeaturesFile)) {
+    $cf = require $customFeaturesFile;
+    if (is_array($cf) && isset($cf['comments_modules']) && is_array($cf['comments_modules'])) {
+        $commentsAllowedForModule = !empty($cf['comments_modules'][$cModule ?? '']);
+    }
+}
+
+if (!$commentsAllowedForModule || !\App\Services\ModuleManager::active('comments')) {
+    return;
+}
+
+$commentsTree = $commentsTree ?? [];
 $totalCount = 0;
 foreach ($commentsTree as $item) {
     $totalCount += 1 + count($item['replies'] ?? []);
 }
+$currentCleanPath = (string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
 ?>
 <section id="comments" style="margin-top:36px;padding-top:24px;border-top:1px solid var(--border);">
     <h2 style="margin:0 0 18px;font-size:1.35rem;">Комментарии (<?= $totalCount ?>)</h2>
@@ -70,12 +85,11 @@ foreach ($commentsTree as $item) {
         <?php
         $isLoggedIn = isset($auth) && ($auth->check() || $auth->checkUser());
         $currentUsername = $isLoggedIn && $auth->username() !== '' ? $auth->username() : 'Пользователь';
-        $cBack = $cBack ?? (string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
         ?>
         <input type="hidden" name="csrf" value="<?= $e($csrf) ?>">
         <input type="hidden" name="target_type" value="<?= $e($cModule) ?>">
         <input type="hidden" name="target_id" value="<?= (int)$cTarget ?>">
-        <input type="hidden" name="return_url" value="<?= $e($cBack) ?>">
+        <input type="hidden" name="return_url" value="<?= $e($currentCleanPath) ?>">
         <input type="hidden" name="parent_id" id="comment-parent-id" value="">
         <input type="hidden" name="form_time" value="<?= time() ?>">
         <div style="position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden;" aria-hidden="true">
