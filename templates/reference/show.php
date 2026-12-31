@@ -31,6 +31,8 @@
 </article>
 
 <?php
+$cModule = 'reference';
+$cTarget = (int)$article['id'];
 $commentsPartial = dirname(__DIR__) . '/partials/comments.php';
 if (is_file($commentsPartial)) {
     require $commentsPartial;

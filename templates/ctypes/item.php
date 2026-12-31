@@ -29,6 +29,8 @@
 
 <?php
 if (!empty($hasComments)) {
+    $cModule = 'ctype';
+    $cTarget = (int)$entry['id'];
     $commentsPartial = dirname(__DIR__) . '/partials/comments.php';
     if (is_file($commentsPartial)) {
         require $commentsPartial;

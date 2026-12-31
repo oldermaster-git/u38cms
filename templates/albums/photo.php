@@ -90,6 +90,8 @@ $isVideo = (bool)preg_match('/\.(mp4|webm)$/i', (string)$photo['file_path']);
 <?php endif; ?>
 
 <?php
+$cModule = 'photo';
+$cTarget = (int)$photo['id'];
 $commentsPartial = dirname(__DIR__) . '/partials/comments.php';
 if (is_file($commentsPartial)) {
     require $commentsPartial;

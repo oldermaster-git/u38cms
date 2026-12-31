@@ -14,7 +14,7 @@ use App\Services\CommentService;
 
 final class CommentController
 {
-    private const ALLOWED_TYPES = ['blog', 'news', 'article'];
+    private const ALLOWED_TYPES = ['blog', 'reference', 'page', 'photo', 'file', 'ctype', 'news', 'article'];
 
     public function __construct(
         private readonly Auth $auth,

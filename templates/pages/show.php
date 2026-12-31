@@ -5,3 +5,14 @@
     </div>
     <?= $extraHtml ?? '' ?>
 </article>
+
+<?php if (($page->slug ?? '') !== 'home'): ?>
+<?php
+$cModule = 'page';
+$cTarget = (int)$page->id;
+$commentsPartial = dirname(__DIR__) . '/partials/comments.php';
+if (is_file($commentsPartial)) {
+    require $commentsPartial;
+}
+?>
+<?php endif; ?>

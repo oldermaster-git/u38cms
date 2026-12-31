@@ -45,6 +45,8 @@
 </article>
 
 <?php
+$cModule = 'file';
+$cTarget = (int)$item['id'];
 $commentsPartial = dirname(__DIR__) . '/partials/comments.php';
 if (is_file($commentsPartial)) {
     require $commentsPartial;

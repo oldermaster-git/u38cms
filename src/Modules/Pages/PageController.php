@@ -11,6 +11,8 @@ namespace App\Modules\Pages;
 
 use App\Core\EventDispatcher;
 use App\Core\View;
+use App\Core\Auth;
+use App\Services\CommentService;
 use App\Services\SchemaService;
 use stdClass;
 
@@ -20,7 +22,9 @@ final class PageController
         private readonly PageRepository $pages,
         private readonly View $view,
         private readonly EventDispatcher $events,
-        private readonly SchemaService $schema
+        private readonly SchemaService $schema,
+        private readonly ?CommentService $comments = null,
+        private readonly ?Auth $auth = null
     ) {}
 
     public function home(): ?string
@@ -65,12 +69,22 @@ final class PageController
         $event->extraHtml = '';
         $this->events->dispatch('page.before_render', $event);
 
+        $commentsTree = ($slug !== 'home' && $this->comments !== null)
+            ? $this->comments->getApprovedTree('page', (int)$page->id)
+            : [];
+        $commentFlash = $_SESSION['comment_flash'] ?? null;
+        unset($_SESSION['comment_flash']);
+        $csrf = $this->auth !== null ? $this->auth->csrfToken() : '';
+
         return $this->view->render('pages/show', [
-            'title'       => $page->title,
-            'description' => $page->description,
-            'page'        => $page,
-            'menu'        => $this->pages->getMenuPages(),
-            'extraHtml'   => $event->extraHtml,
+            'title'        => $page->title,
+            'description'  => $page->description,
+            'page'         => $page,
+            'menu'         => $this->pages->getMenuPages(),
+            'extraHtml'    => $event->extraHtml,
+            'commentsTree' => $commentsTree,
+            'commentFlash' => $commentFlash,
+            'csrf'         => $csrf,
         ]);
     }
 }
