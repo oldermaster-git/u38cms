@@ -11,7 +11,7 @@ use ZipArchive;
 
 final class UpdateService
 {
-    private const MANIFEST_URL = 'https://u38.ru';
+    private const MANIFEST_URL = 'https://' . 'u38.ru/dist/version.json';
 
     public function __construct(
         private Database $db,
